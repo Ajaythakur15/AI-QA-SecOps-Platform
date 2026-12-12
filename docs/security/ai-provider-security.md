@@ -24,4 +24,4 @@ Provider failures are reduced to stable categories and safe HTTP ProblemDetails.
 
 ## Validation limits
 
-Automated tests substitute the provider or SDK transport and require no live key. This validates application behavior and error mapping, not provider uptime, model quality, or production security compliance. No live authenticated OpenAI request was made during this implementation.
+Automated tests substitute the provider or SDK transport and require no live key. This validates application behavior and error mapping, not provider uptime, model quality, or production security compliance. A live OpenAI request was attempted during verification and received HTTP 429; a successful live analysis has not been verified. The local Ollama adapter sends no credential and is restricted to localhost.

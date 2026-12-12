@@ -26,7 +26,11 @@ public sealed class ApiExceptionHandler(
         }
         else
         {
-            logger.LogError("API request failed. FailureKind: {FailureKind}. TraceId: {TraceId}", aiFailure?.FailureKind.ToString() ?? exception.GetType().Name, traceId);
+            logger.LogError(
+                "API request failed. FailureKind: {FailureKind}. UpstreamStatusCode: {UpstreamStatusCode}. TraceId: {TraceId}",
+                aiFailure?.FailureKind.ToString() ?? exception.GetType().Name,
+                aiFailure?.UpstreamStatusCode,
+                traceId);
         }
 
         httpContext.Response.StatusCode = statusCode;

@@ -15,7 +15,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<IRequirementAnalyzer, RequirementAnalyzer>();
 builder.Services.AddScoped<IRequirementAnalysisUseCase, RequirementAnalysisUseCase>();
 builder.Services.AddScoped<IRequirementIntelligenceService, RequirementIntelligenceService>();
-builder.Services.AddOpenAiRequirementIntelligence(builder.Configuration);
+builder.Services.AddRequirementIntelligence(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = RequirementAnalysisLimits.MaximumRequestBodyBytes);

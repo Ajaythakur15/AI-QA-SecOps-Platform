@@ -1,3 +1,4 @@
+using System.ClientModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AIQASecOps.Application.AI;
@@ -115,6 +116,13 @@ public sealed class OpenAiProvider : IAiProvider
         catch (OperationCanceledException exception)
         {
             throw new AiProviderException(AiProviderFailureKind.Timeout, exception);
+        }
+        catch (ClientResultException exception)
+        {
+            throw new AiProviderException(
+                AiProviderFailureKind.Unavailable,
+                exception,
+                exception.Status == 0 ? null : exception.Status);
         }
         catch (Exception exception)
         {
