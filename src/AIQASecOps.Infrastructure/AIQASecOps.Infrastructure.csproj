@@ -1,6 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="OpenAI" Version="2.15.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AIQASecOps.Domain\AIQASecOps.Domain.csproj" />
     <ProjectReference Include="..\AIQASecOps.Application\AIQASecOps.Application.csproj" />
   </ItemGroup>

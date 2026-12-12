@@ -1,7 +1,6 @@
 using AIQASecOps.Application.DTOs;
 using AIQASecOps.Application.Interfaces;
 using AIQASecOps.Application.Validation;
-using AIQASecOps.Domain.Models;
 
 namespace AIQASecOps.Application.Services;
 
@@ -27,23 +26,13 @@ public sealed class RequirementAnalysisUseCase(IRequirementAnalyzer analyzer) : 
                 ]);
         }
 
-        var issues = new List<RequirementAnalysisIssue>();
-        var created = Requirement.TryCreate(
-            request.Title,
-            request.Description,
-            request.AcceptanceCriteria,
-            out var requirement,
-            out var domainErrors);
-
-        issues.AddRange(domainErrors.Select(error =>
-            new RequirementAnalysisIssue(error.Code, error.Field, error.Message)));
-        issues.AddRange(RequirementAnalysisRequestValidator.ValidateLimits(request));
-
-        if (issues.Count > 0 || !created || requirement is null)
+        var validation = RequirementAnalysisRequestValidator.ValidateAndCreate(request);
+        if (!validation.IsValid || validation.Requirement is null)
         {
-            return new RequirementAnalysisOutcome(null, issues.AsReadOnly());
+            return new RequirementAnalysisOutcome(null, validation.Issues);
         }
 
+        var requirement = validation.Requirement;
         var analysis = await analyzer.AnalyzeAsync(requirement, cancellationToken);
         var criteriaCount = analysis.AcceptanceCriteria.Count;
         var status = analysis.IsValid ? "Valid" : "Invalid";

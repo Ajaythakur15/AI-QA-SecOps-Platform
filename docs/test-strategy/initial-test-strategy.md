@@ -7,7 +7,7 @@ Verify deterministic requirement-analysis behavior, Domain invariants, and the H
 ## Frameworks and style
 
 - NUnit is the test framework.
-- NSubstitute is available for future tests that need to replace an external boundary. The current analyzer has no collaborators, so its tests instantiate the real `RequirementAnalyzer` rather than add unnecessary mocks.
+- NSubstitute replaces `IAiProvider` and the OpenAI transport at unit boundaries. The deterministic analyzer has no collaborators, so those tests instantiate the real `RequirementAnalyzer`.
 - Use Arrange, Act, Assert sections and descriptive names in the form `Method_WhenCondition_ExpectedResult`.
 - Assert on structured fields and issue codes, not on serialized JSON or broad placeholder text.
 
@@ -31,8 +31,9 @@ The Domain constructor enforces title and description invariants before an inval
 - `tests/AIQASecOps.UnitTests/Application`: analyzer behavior and result shape.
 - `tests/AIQASecOps.UnitTests/Infrastructure`: future adapter tests; use substitutes/fakes at external boundaries where useful.
 - `tests/AIQASecOps.IntegrationTests`: `WebApplicationFactory<Program>` tests use the real API, DI registrations, use case, and deterministic analyzer. They cover success/response shape, DI execution, missing and oversized fields, collection limits, criterion limits, null criteria, and malformed JSON.
+- `tests/AIQASecOps.UnitTests/AI`: tests shared validation, orchestration, output schema/business validation, provider JSON parsing, cancellation, timeout, provider failure, refusal, incomplete output, and missing configuration. Tests use fake transport responses and never call OpenAI.
 
-The unit test project references Application and Domain only. The integration test project references API and uses ASP.NET Core's in-process test host; it does not mock the analyzer.
+The unit test project references Application, Domain, and Infrastructure to directly test its adapter seam. The integration test project references API and uses ASP.NET Core's in-process test host; it does not mock the deterministic analyzer.
 
 ## Running tests
 
@@ -48,12 +49,13 @@ For focused runs:
 dotnet test tests/AIQASecOps.UnitTests/AIQASecOps.UnitTests.csproj --filter FullyQualifiedName~RequirementAnalyzerTests
 dotnet test tests/AIQASecOps.UnitTests/AIQASecOps.UnitTests.csproj --filter FullyQualifiedName~RequirementTests
 dotnet test tests/AIQASecOps.IntegrationTests/AIQASecOps.IntegrationTests.csproj
+dotnet test tests/AIQASecOps.UnitTests/AIQASecOps.UnitTests.csproj --filter FullyQualifiedName~AIQASecOps.UnitTests.AI
 ```
 
 ## Next coverage steps
 
 1. Add tests for additional Application use case outcomes and validation codes.
 2. Extend HTTP integration coverage when endpoint contracts or security controls change.
-3. When provider abstractions are introduced, test request mapping and failure handling with NSubstitute; keep provider SDK calls outside unit tests.
-4. Add Infrastructure tests for serialization, persistence mapping, retries, and secret/configuration handling without real credentials.
+3. Keep AI tests deterministic and offline; add a separately managed live-provider smoke test only when a real API credential is explicitly available.
+4. Add Infrastructure tests for persistence mapping, retries, and secret/configuration handling without real credentials.
 5. Keep end-to-end tests separate from unit tests and run external-service scenarios only in explicitly configured test environments.

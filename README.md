@@ -1,6 +1,6 @@
 # AI-QA-SecOps Platform
 
-An early-stage portfolio platform for Quality Engineering, QA automation, DevSecOps, and AI-assisted requirement analysis. The current foundation includes a .NET 10 solution, a deterministic requirement analyzer, and a Minimal API endpoint. No OpenAI or Azure OpenAI calls are made yet.
+An early-stage portfolio platform for Quality Engineering, QA automation, DevSecOps, and AI-assisted requirement analysis. The .NET 10 foundation retains its deterministic analyzer and adds an opt-in OpenAI Responses API requirement intelligence endpoint. Azure OpenAI is not implemented yet.
 
 ## Technology stack
 
@@ -16,10 +16,10 @@ An early-stage portfolio platform for Quality Engineering, QA automation, DevSec
 The solution follows a Clean Architecture dependency direction:
 
 - **Domain** contains the `Requirement` model and domain validation. It has no project dependencies.
-- **Application** contains analysis request/response DTOs, the analysis use case and validation limits, plus the deterministic analyzer contract/implementation. It references Domain.
-- **Infrastructure** is the place for external integrations and future AI provider implementations. It references Application and Domain.
-- **API** exposes HTTP endpoints and wires services through dependency injection. It maps HTTP contracts to Application DTOs and has no direct Domain reference.
-- **UnitTests** tests Application and Domain; **IntegrationTests** runs the actual API in process with its real analyzer.
+- **Application** contains analysis contracts, shared request validation, deterministic analysis, AI provider abstractions, structured result validation, and the intelligence orchestration service. It references Domain but not the OpenAI SDK.
+- **Infrastructure** contains the OpenAI Responses API adapter, configuration validation, and an injectable transport seam. It references Application and Domain.
+- **API** exposes both the deterministic and AI requirement endpoints and wires services through dependency injection. It has no direct Domain reference.
+- **UnitTests** tests Application and the OpenAI adapter with NSubstitute; **IntegrationTests** runs the actual API in process without live AI calls.
 
 See [docs/architecture/solution-overview.md](docs/architecture/solution-overview.md) for the dependency graph and request flow.
 
@@ -85,19 +85,36 @@ Invoke-RestMethod `
     -Body $body
 ```
 
-A valid request returns HTTP 200 with `requirementId`, `requirementTitle`, `acceptanceCriteriaCount`, `analysisStatus`, and `analysisSummary`. Invalid or missing title/description values, or blank acceptance-criteria entries, return HTTP 400 with field-specific validation messages. Limits are 200 title characters, 10,000 description characters, 50 criteria, and 1,000 characters per criterion. Omitted/null criteria are treated as an empty collection. Request bodies are limited to 128 KiB.
+A valid request returns HTTP 200 with `requirementId`, `requirementTitle`, `acceptanceCriteriaCount`, `analysisStatus`, and `analysisSummary`. Invalid input returns HTTP 400 with field-specific validation messages. The AI endpoint is `POST /api/ai/requirements/analyze`; it returns a structured, advisory analysis and returns sanitized HTTP errors for disabled configuration, provider timeouts, refusal, or provider failure. Limits are 200 title characters, 10,000 description characters, 50 criteria, and 1,000 characters per criterion. Omitted/null criteria are treated as empty. Request bodies are limited to 128 KiB.
+
+### Configure an OpenAI call locally
+
+AI calls are disabled by default; deterministic API behavior and all automated tests work without an API key. Configure local User Secrets and an environment variable before testing the AI endpoint:
+
+```powershell
+dotnet user-secrets set "AI:OpenAI:Enabled" "true" --project src/AIQASecOps.Api/AIQASecOps.Api.csproj
+dotnet user-secrets set "AI:Provider" "OpenAI" --project src/AIQASecOps.Api/AIQASecOps.Api.csproj
+dotnet user-secrets set "AI:OpenAI:Model" "YOUR_ENABLED_MODEL" --project src/AIQASecOps.Api/AIQASecOps.Api.csproj
+dotnet user-secrets set "AI:OpenAI:RequestTimeoutSeconds" "45" --project src/AIQASecOps.Api/AIQASecOps.Api.csproj
+dotnet user-secrets set "AI:OpenAI:MaximumOutputTokens" "4000" --project src/AIQASecOps.Api/AIQASecOps.Api.csproj
+$openAiKey = Read-Host -Prompt "OpenAI API key"
+dotnet user-secrets set "AI:OpenAI:ApiKey" $openAiKey --project src/AIQASecOps.Api/AIQASecOps.Api.csproj
+Remove-Variable openAiKey
+```
+
+Use an approved model and valid API key from your OpenAI project. `AI:OpenAI:ApiEndpoint` is optional and must be HTTPS. Then run the API with the HTTPS profile and submit a requirement using Swagger. Do not put actual credentials in `appsettings.json`, shell scripts, source control, or chat. No live authenticated API call has been performed as part of this implementation.
 
 ## Configuration and secret handling
 
 Do not commit API keys, passwords, tokens, certificates, or confidential company information. Keep local configuration in environment variables, .NET user secrets, or ignored local settings files. Commit only sanitized examples with placeholder values. The `.gitignore` excludes common local secret/config files and IDE state; review any new configuration file before staging it.
 
-Read [docs/security/secure-ai-integration-readiness.md](docs/security/secure-ai-integration-readiness.md) for configuration guidance and controls required before exposing AI endpoints. The current foundation is not a production security certification.
+Read [docs/architecture/ai-provider-architecture.md](docs/architecture/ai-provider-architecture.md), [docs/requirements/requirement-intelligence-engine.md](docs/requirements/requirement-intelligence-engine.md), and [docs/security/ai-provider-security.md](docs/security/ai-provider-security.md). The foundation is not a production security certification.
 
 ## Initial development roadmap
 
 1. **Foundation (current):** solution structure, Requirement domain model, deterministic analyzer, API endpoint, and initial unit tests.
 2. **Quality engineering:** expand analyzer scenarios and add API-level validation and error-response coverage.
-3. **AI integration:** introduce provider abstractions and separate OpenAI/Azure OpenAI adapters; keep credentials outside source control.
+3. **AI integration (current):** OpenAI Responses API with strict structured output and a provider-independent Application contract; Azure OpenAI remains a subsequent phase.
 4. **Persistence:** add storage abstractions and an Infrastructure implementation for requirements and analysis history.
 5. **DevSecOps automation:** add CI workflows for restore, build, tests, formatting, dependency review, and security scanning.
 6. **Operational readiness:** add authentication, observability, deployment configuration, and container support.

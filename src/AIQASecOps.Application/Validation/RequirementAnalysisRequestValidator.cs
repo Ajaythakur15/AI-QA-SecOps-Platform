@@ -1,12 +1,22 @@
 using AIQASecOps.Application.DTOs;
+using AIQASecOps.Domain.Models;
 
 namespace AIQASecOps.Application.Validation;
 
-internal static class RequirementAnalysisRequestValidator
+public static class RequirementAnalysisRequestValidator
 {
-    public static IReadOnlyList<RequirementAnalysisIssue> ValidateLimits(RequirementAnalysisRequest request)
+    public static RequirementAnalysisValidationResult ValidateAndCreate(RequirementAnalysisRequest request)
     {
         var issues = new List<RequirementAnalysisIssue>();
+        var created = Requirement.TryCreate(
+            request.Title,
+            request.Description,
+            request.AcceptanceCriteria,
+            out var requirement,
+            out var domainErrors);
+
+        issues.AddRange(domainErrors.Select(error =>
+            new RequirementAnalysisIssue(error.Code, error.Field, error.Message)));
 
         if (!string.IsNullOrWhiteSpace(request.Title) && request.Title.Length > RequirementAnalysisLimits.MaximumTitleLength)
         {
@@ -47,6 +57,6 @@ internal static class RequirementAnalysisRequestValidator
             }
         }
 
-        return issues.AsReadOnly();
+        return new RequirementAnalysisValidationResult(requirement, issues.AsReadOnly(), created && issues.Count == 0);
     }
 }

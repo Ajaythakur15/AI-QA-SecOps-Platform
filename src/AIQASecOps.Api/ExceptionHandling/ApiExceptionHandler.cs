@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using AIQASecOps.Application.AI;
 
 namespace AIQASecOps.Api.ExceptionHandling;
 
@@ -13,7 +14,10 @@ public sealed class ApiExceptionHandler(
         CancellationToken cancellationToken)
     {
         var isBadRequest = exception is BadHttpRequestException;
-        var statusCode = isBadRequest ? StatusCodes.Status400BadRequest : StatusCodes.Status500InternalServerError;
+        var aiFailure = exception as AiProviderException;
+        var statusCode = isBadRequest
+            ? StatusCodes.Status400BadRequest
+            : aiFailure is null ? StatusCodes.Status500InternalServerError : GetStatusCode(aiFailure.FailureKind);
         var traceId = httpContext.TraceIdentifier;
 
         if (isBadRequest)
@@ -22,15 +26,15 @@ public sealed class ApiExceptionHandler(
         }
         else
         {
-            logger.LogError(exception, "Unhandled API exception. TraceId: {TraceId}", traceId);
+            logger.LogError("API request failed. FailureKind: {FailureKind}. TraceId: {TraceId}", aiFailure?.FailureKind.ToString() ?? exception.GetType().Name, traceId);
         }
 
         httpContext.Response.StatusCode = statusCode;
         var problem = new ProblemDetails
         {
             Status = statusCode,
-            Title = isBadRequest ? "Invalid request" : "An unexpected error occurred.",
-            Detail = isBadRequest ? "The request body could not be processed." : "The request could not be completed.",
+            Title = isBadRequest ? "Invalid request" : aiFailure is not null ? GetTitle(aiFailure.FailureKind) : "An unexpected error occurred.",
+            Detail = isBadRequest ? "The request body could not be processed." : aiFailure is not null ? "The AI analysis could not be completed." : "The request could not be completed.",
             Instance = httpContext.Request.Path
         };
         problem.Extensions["traceId"] = traceId;
@@ -42,4 +46,21 @@ public sealed class ApiExceptionHandler(
             ProblemDetails = problem
         });
     }
+
+    private static int GetStatusCode(AiProviderFailureKind kind) => kind switch
+    {
+        AiProviderFailureKind.Configuration => StatusCodes.Status503ServiceUnavailable,
+        AiProviderFailureKind.Timeout => StatusCodes.Status504GatewayTimeout,
+        AiProviderFailureKind.Refusal => StatusCodes.Status422UnprocessableEntity,
+        AiProviderFailureKind.Unavailable or AiProviderFailureKind.Incomplete or AiProviderFailureKind.InvalidResponse => StatusCodes.Status502BadGateway,
+        _ => StatusCodes.Status500InternalServerError
+    };
+
+    private static string GetTitle(AiProviderFailureKind kind) => kind switch
+    {
+        AiProviderFailureKind.Configuration => "AI analysis is not configured",
+        AiProviderFailureKind.Timeout => "AI analysis timed out",
+        AiProviderFailureKind.Refusal => "AI analysis could not process this request",
+        _ => "AI analysis is temporarily unavailable"
+    };
 }

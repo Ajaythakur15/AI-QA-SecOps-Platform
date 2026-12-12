@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The platform combines quality engineering, API-based requirement analysis, and planned DevSecOps/AI integrations. The current analyzer is deterministic and local; it does not call OpenAI, Azure OpenAI, or another external provider.
+The platform combines quality engineering, API-based requirement analysis, and planned DevSecOps integrations. The deterministic analyzer remains available. A separate, opt-in AI intelligence path calls OpenAI through Infrastructure; Azure OpenAI remains a future provider.
 
 ## Projects and dependency direction
 
@@ -16,13 +16,16 @@ graph TD
     Unit[AIQASecOps.UnitTests] --> Application
     Unit --> Domain
     Integration[AIQASecOps.IntegrationTests] --> Api
+    Infrastructure --> OpenAI[OpenAI SDK]
+    Application --> AiContract[IAiProvider]
+    Infrastructure --> AiContract
 ```
 
 - **Domain** (`src/AIQASecOps.Domain`) owns entities and invariants. `Requirement` creates its ID and UTC timestamp, rejects blank required fields/criteria, and exposes acceptance criteria through a read-only collection. It has no project references.
-- **Application** (`src/AIQASecOps.Application`) owns request/response DTOs, the analysis use case, input limits, and analyzer abstraction. It depends on Domain. The use case maps validation errors to field-specific issues and calls the deterministic analyzer.
-- **Infrastructure** (`src/AIQASecOps.Infrastructure`) is reserved for persistence and external adapters. It depends on Application and Domain.
-- **API** (`src/AIQASecOps.Api`) owns HTTP contracts, Minimal API routes, exception handling, DI composition, and OpenAPI. The endpoint maps HTTP contracts to Application DTOs and does not reference Domain types directly.
-- **UnitTests** (`tests/AIQASecOps.UnitTests`) verifies Application and Domain behavior.
+- **Application** (`src/AIQASecOps.Application`) owns shared request validation, AI DTOs, `IAiProvider`, output validation, and `RequirementIntelligenceService`. It depends on Domain, not on the OpenAI SDK.
+- **Infrastructure** (`src/AIQASecOps.Infrastructure`) implements `IAiProvider` using the official OpenAI .NET SDK Responses API. A transport interface isolates SDK I/O for offline tests. It depends on Application and Domain.
+- **API** (`src/AIQASecOps.Api`) owns HTTP contracts, both routes, sanitized exception handling, DI composition, and OpenAPI. It does not reference Domain types directly.
+- **UnitTests** (`tests/AIQASecOps.UnitTests`) verifies Domain/Application behavior and mocks the provider/transport boundaries with NSubstitute.
 - **IntegrationTests** (`tests/AIQASecOps.IntegrationTests`) starts the real API in process and exercises routing, model binding, validation, DI and response behavior with its real deterministic analyzer.
 
 ## Requirement analysis flow
@@ -31,9 +34,11 @@ graph TD
 
 Limits: title 200 characters; description 10,000; at most 50 acceptance criteria; each criterion 1,000 characters. An omitted or null criteria collection is treated as empty; null/blank entries are rejected. The HTTP request body is capped at 128 KiB.
 
+The separate `POST /api/ai/requirements/analyze` maps the same HTTP request to `RequirementIntelligenceRequest`, validates it through the same shared validation path, then calls `IRequirementIntelligenceService` and `IAiProvider`. The result validator enforces required sections, collection and field limits, enum values, unique scenario titles, traceable source excerpts for facts, and mandatory QA review. AI-generated outputs are advisory suggestions.
+
 ## Error handling and API docs
 
-The API exception handler emits sanitized ProblemDetails and a trace ID. Unexpected exceptions are logged with structured context and exception details server-side, without request bodies; clients do not receive stack traces or internal details. Development exposes Swagger UI at `/swagger` and OpenAPI at `/openapi/v1.json`.
+The API exception handler emits sanitized ProblemDetails and a trace ID. AI configuration, refusal, timeout, and provider failures map to safe HTTP error responses; no SDK message or credential is returned. Development exposes Swagger UI at `/swagger` and OpenAPI at `/openapi/v1.json`.
 
 ## Security and extension points
 

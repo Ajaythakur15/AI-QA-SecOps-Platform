@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AIQASecOps.Domain\AIQASecOps.Domain.csproj" />
     <ProjectReference Include="..\..\src\AIQASecOps.Application\AIQASecOps.Application.csproj" />
+    <ProjectReference Include="..\..\src\AIQASecOps.Infrastructure\AIQASecOps.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

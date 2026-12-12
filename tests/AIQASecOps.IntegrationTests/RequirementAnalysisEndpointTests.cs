@@ -130,6 +130,35 @@ public sealed class RequirementAnalysisEndpointTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
+    [Test]
+    public async Task PostAiAnalyze_WithoutCredentials_ReturnsSanitizedServiceUnavailable()
+    {
+        var response = await _client.PostAsJsonAsync("/api/ai/requirements/analyze", ValidRequest());
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+            Assert.That(body, Does.Contain("AI analysis is not configured"));
+            Assert.That(body, Does.Not.Contain("OPENAI_API_KEY"));
+            Assert.That(body, Does.Not.Contain("stackTrace"));
+        });
+    }
+
+    [Test]
+    public async Task OpenApiDocument_ContainsAiRequirementIntelligenceEndpoint()
+    {
+        var response = await _client.GetAsync("/openapi/v1.json");
+        var document = await response.Content.ReadAsStringAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(document, Does.Contain("/api/ai/requirements/analyze"));
+            Assert.That(document, Does.Contain("/api/requirements/analyze"));
+        });
+    }
+
     private static object ValidRequest(string title = "User Login", string description = "Users can log in securely.", string[]? criteria = null) => new
     {
         title,

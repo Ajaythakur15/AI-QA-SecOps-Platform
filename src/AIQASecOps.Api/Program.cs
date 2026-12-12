@@ -3,6 +3,8 @@ using AIQASecOps.Application.Interfaces;
 using AIQASecOps.Application;
 using AIQASecOps.Application.Services;
 using AIQASecOps.Api.ExceptionHandling;
+using AIQASecOps.Application.AI;
+using AIQASecOps.Infrastructure.AI.OpenAI;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +14,8 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<IRequirementAnalyzer, RequirementAnalyzer>();
 builder.Services.AddScoped<IRequirementAnalysisUseCase, RequirementAnalysisUseCase>();
+builder.Services.AddScoped<IRequirementIntelligenceService, RequirementIntelligenceService>();
+builder.Services.AddOpenAiRequirementIntelligence(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = RequirementAnalysisLimits.MaximumRequestBodyBytes);
@@ -32,6 +36,7 @@ if (!app.Environment.IsDevelopment() || app.Urls.Any(address => Uri.TryCreate(ad
     app.UseHttpsRedirection();
 }
 app.MapRequirementEndpoints();
+app.MapRequirementIntelligenceEndpoints();
 
 var summaries = new[]
 {
