@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The platform combines quality engineering, API-based requirement analysis, and future DevSecOps/AI integrations. The current analyzer is deterministic and local; it does not call OpenAI, Azure OpenAI, or another external provider.
+The platform combines quality engineering, API-based requirement analysis, and planned DevSecOps/AI integrations. The current analyzer is deterministic and local; it does not call OpenAI, Azure OpenAI, or another external provider.
 
 ## Projects and dependency direction
 
@@ -13,33 +13,28 @@ graph TD
     Infrastructure --> Application
     Infrastructure --> Domain[AIQASecOps.Domain]
     Application --> Domain
-    Tests[AIQASecOps.UnitTests] --> Application
-    Tests --> Domain
+    Unit[AIQASecOps.UnitTests] --> Application
+    Unit --> Domain
+    Integration[AIQASecOps.IntegrationTests] --> Api
 ```
 
-- **Domain** (`src/AIQASecOps.Domain`): domain models and invariants. `Requirement` generates its identifier and UTC creation timestamp, rejects missing title/description, and keeps its acceptance-criteria collection non-null. Domain has no project references.
-- **Application** (`src/AIQASecOps.Application`): application interfaces, services, and DTOs. `IRequirementAnalyzer` accepts a Requirement and returns a structured `RequirementAnalysisResult` asynchronously. `RequirementAnalyzer` reports required-field issues and returns ordered acceptance criteria without external calls.
-- **Infrastructure** (`src/AIQASecOps.Infrastructure`): integrations and implementations for persistence, external services, and future AI providers. It depends on Application and Domain; neither Application nor Domain depends on Infrastructure.
-- **API** (`src/AIQASecOps.Api`): Minimal API routes, HTTP request/response contracts, Swagger/OpenAPI setup, and dependency injection composition.
-- **UnitTests** (`tests/AIQASecOps.UnitTests`): NUnit tests for Application and Domain. It does not reference Infrastructure.
+- **Domain** (`src/AIQASecOps.Domain`) owns entities and invariants. `Requirement` creates its ID and UTC timestamp, rejects blank required fields/criteria, and exposes acceptance criteria through a read-only collection. It has no project references.
+- **Application** (`src/AIQASecOps.Application`) owns request/response DTOs, the analysis use case, input limits, and analyzer abstraction. It depends on Domain. The use case maps validation errors to field-specific issues and calls the deterministic analyzer.
+- **Infrastructure** (`src/AIQASecOps.Infrastructure`) is reserved for persistence and external adapters. It depends on Application and Domain.
+- **API** (`src/AIQASecOps.Api`) owns HTTP contracts, Minimal API routes, exception handling, DI composition, and OpenAPI. The endpoint maps HTTP contracts to Application DTOs and does not reference Domain types directly.
+- **UnitTests** (`tests/AIQASecOps.UnitTests`) verifies Application and Domain behavior.
+- **IntegrationTests** (`tests/AIQASecOps.IntegrationTests`) starts the real API in process and exercises routing, model binding, validation, DI and response behavior with its real deterministic analyzer.
 
-## Requirement analysis request flow
+## Requirement analysis flow
 
-1. `POST /api/requirements/analyze` receives the HTTP request contract.
-2. The endpoint validates required title and description fields and rejects blank criteria entries with HTTP 400 field errors.
-3. The endpoint creates a Domain `Requirement` and resolves `IRequirementAnalyzer` from dependency injection.
-4. `RequirementAnalyzer` builds a structured result with validity, issue details, and ordered acceptance criteria.
-5. The API returns an HTTP 200 response containing the requirement ID/title, criteria count, status, and summary.
+`POST /api/requirements/analyze` maps its HTTP request contract to an Application request, executes `IRequirementAnalysisUseCase`, and maps the structured application response to the HTTP response contract. Domain owns required/nonblank invariants; Application centralizes the size/count limits. Validation failures return HTTP 400 `ValidationProblemDetails`; success returns HTTP 200 with ID, title, criteria count, status, and summary. Cancellation is propagated through asynchronous boundaries.
 
-The current endpoint is synchronous in its work but uses the asynchronous application contract and propagates the request cancellation token. The service returns a completed `Task` because no I/O is performed today.
+Limits: title 200 characters; description 10,000; at most 50 acceptance criteria; each criterion 1,000 characters. An omitted or null criteria collection is treated as empty; null/blank entries are rejected. The HTTP request body is capped at 128 KiB.
 
-## API documentation
+## Error handling and API docs
 
-In the Development environment, Swagger UI is available at `/swagger` and the built-in OpenAPI document at `/openapi/v1.json`. These are intended for local development at this stage.
+The API exception handler emits sanitized ProblemDetails and a trace ID. Unexpected exceptions are logged with structured context and exception details server-side, without request bodies; clients do not receive stack traces or internal details. Development exposes Swagger UI at `/swagger` and OpenAPI at `/openapi/v1.json`.
 
-## Extension points
+## Security and extension points
 
-- Add Application interfaces for persistence and AI-provider use cases before implementing provider-specific integrations.
-- Implement those interfaces in Infrastructure and register them in the API composition root.
-- Keep provider credentials in environment configuration or user secrets; never store secrets in tracked files.
-- Preserve the dependency direction shown above as the solution grows.
+Allowed hosts default to localhost loopback values and must be explicitly configured for deployment. Use HTTPS for deployed environments. Before exposing external AI endpoints, add authentication/authorization, rate limiting, abuse controls, and AI usage/cost budgets. Keep provider credentials in environment configuration, a managed secret store, or local user secrets, never tracked files. This foundation is not a production security certification.

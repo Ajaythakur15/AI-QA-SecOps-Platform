@@ -96,6 +96,31 @@ public sealed class RequirementTests
     }
 
     [Test]
+    public void Constructor_WhenAcceptanceCriteriaContainInvalidEntry_RejectsEntry()
+    {
+        TestDelegate act = () => { _ = new Requirement("User Login", "Secure login.", ["Valid criterion", " "]); };
+
+        Assert.Throws<ArgumentException>(act);
+    }
+
+    [Test]
+    public void AcceptanceCriteria_CannotBeMutatedThroughExposedCollection()
+    {
+        var source = new List<string> { "Valid users can log in." };
+        var requirement = new Requirement("User Login", "Secure login.", source);
+
+        source.Add("Mutation of the source must not affect the entity.");
+        var exposed = (IList<string>)requirement.AcceptanceCriteria;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(requirement.AcceptanceCriteria, Has.Count.EqualTo(1));
+            Assert.That(exposed.IsReadOnly, Is.True);
+            Assert.Throws<NotSupportedException>(() => exposed.Add("Invalid mutation"));
+        });
+    }
+
+    [Test]
     public void Constructor_WhenRequirementIsCreated_AssignsIdAndUtcTimestamp()
     {
         // Arrange

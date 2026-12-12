@@ -38,5 +38,5 @@ jobs:
       - name: Build solution
         run: dotnet build AIQASecOps.sln --configuration Release --no-restore
 
-      - name: Run unit tests
+      - name: Run unit and integration tests
         run: dotnet test AIQASecOps.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"

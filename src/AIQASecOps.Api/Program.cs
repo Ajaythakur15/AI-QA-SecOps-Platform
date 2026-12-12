@@ -1,6 +1,8 @@
 using AIQASecOps.Api.Endpoints;
 using AIQASecOps.Application.Interfaces;
+using AIQASecOps.Application;
 using AIQASecOps.Application.Services;
+using AIQASecOps.Api.ExceptionHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,8 +11,13 @@ builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<IRequirementAnalyzer, RequirementAnalyzer>();
+builder.Services.AddScoped<IRequirementAnalysisUseCase, RequirementAnalysisUseCase>();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = RequirementAnalysisLimits.MaximumRequestBodyBytes);
 
 var app = builder.Build();
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -20,7 +27,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment() || app.Urls.Any(address => Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps))
+{
+    app.UseHttpsRedirection();
+}
 app.MapRequirementEndpoints();
 
 var summaries = new[]
@@ -43,6 +53,8 @@ app.MapGet("/weatherforecast", () =>
 .WithName("GetWeatherForecast");
 
 app.Run();
+
+public partial class Program;
 
 record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
 {

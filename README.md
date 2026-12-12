@@ -7,7 +7,8 @@ An early-stage portfolio platform for Quality Engineering, QA automation, DevSec
 - C# and .NET SDK 10.0.404, pinned in `global.json`
 - ASP.NET Core 10 Minimal APIs
 - Built-in ASP.NET Core OpenAPI support and Swashbuckle Swagger UI
-- NUnit for unit tests and NSubstitute for future tests that need test doubles
+- NUnit for unit and integration tests; NSubstitute remains available for unit tests that need test doubles
+- ASP.NET Core `WebApplicationFactory` for in-process HTTP integration testing
 - Visual Studio 2026 is the primary IDE; the solution uses the classic `.sln` format
 
 ## Architecture
@@ -15,10 +16,10 @@ An early-stage portfolio platform for Quality Engineering, QA automation, DevSec
 The solution follows a Clean Architecture dependency direction:
 
 - **Domain** contains the `Requirement` model and domain validation. It has no project dependencies.
-- **Application** contains the `IRequirementAnalyzer` contract, deterministic analyzer, and structured analysis DTOs. It references Domain.
+- **Application** contains analysis request/response DTOs, the analysis use case and validation limits, plus the deterministic analyzer contract/implementation. It references Domain.
 - **Infrastructure** is the place for external integrations and future AI provider implementations. It references Application and Domain.
-- **API** exposes HTTP endpoints and wires services through dependency injection. It references Application and Infrastructure.
-- **UnitTests** tests Application and Domain without taking a dependency on Infrastructure.
+- **API** exposes HTTP endpoints and wires services through dependency injection. It maps HTTP contracts to Application DTOs and has no direct Domain reference.
+- **UnitTests** tests Application and Domain; **IntegrationTests** runs the actual API in process with its real analyzer.
 
 See [docs/architecture/solution-overview.md](docs/architecture/solution-overview.md) for the dependency graph and request flow.
 
@@ -46,7 +47,7 @@ dotnet build AIQASecOps.sln --no-restore
 Run the NUnit suite with:
 
 ```powershell
-dotnet test AIQASecOps.sln
+dotnet test AIQASecOps.sln --configuration Release
 ```
 
 The initial tests cover analyzer results, acceptance-criteria handling, requirement validation, generated identifiers, and UTC timestamps. See [docs/test-strategy/initial-test-strategy.md](docs/test-strategy/initial-test-strategy.md).
@@ -84,11 +85,13 @@ Invoke-RestMethod `
     -Body $body
 ```
 
-A valid request returns HTTP 200 with `requirementId`, `requirementTitle`, `acceptanceCriteriaCount`, `analysisStatus`, and `analysisSummary`. Invalid or missing title/description values, or blank acceptance-criteria entries, return HTTP 400 with field-specific validation messages. Acceptance criteria may be omitted or empty.
+A valid request returns HTTP 200 with `requirementId`, `requirementTitle`, `acceptanceCriteriaCount`, `analysisStatus`, and `analysisSummary`. Invalid or missing title/description values, or blank acceptance-criteria entries, return HTTP 400 with field-specific validation messages. Limits are 200 title characters, 10,000 description characters, 50 criteria, and 1,000 characters per criterion. Omitted/null criteria are treated as an empty collection. Request bodies are limited to 128 KiB.
 
 ## Configuration and secret handling
 
 Do not commit API keys, passwords, tokens, certificates, or confidential company information. Keep local configuration in environment variables, .NET user secrets, or ignored local settings files. Commit only sanitized examples with placeholder values. The `.gitignore` excludes common local secret/config files and IDE state; review any new configuration file before staging it.
+
+Read [docs/security/secure-ai-integration-readiness.md](docs/security/secure-ai-integration-readiness.md) for configuration guidance and controls required before exposing AI endpoints. The current foundation is not a production security certification.
 
 ## Initial development roadmap
 

@@ -2,7 +2,7 @@
 
 ## Objectives
 
-Verify the deterministic requirement-analysis behavior and the Domain invariants without network calls, AI providers, persistence, or external services. Keep tests repeatable and independent of execution order.
+Verify deterministic requirement-analysis behavior, Domain invariants, and the HTTP boundary without external providers or persistence. Keep tests repeatable and independent of execution order.
 
 ## Frameworks and style
 
@@ -30,8 +30,9 @@ The Domain constructor enforces title and description invariants before an inval
 - `tests/AIQASecOps.UnitTests/Domain`: model invariants and value boundaries.
 - `tests/AIQASecOps.UnitTests/Application`: analyzer behavior and result shape.
 - `tests/AIQASecOps.UnitTests/Infrastructure`: future adapter tests; use substitutes/fakes at external boundaries where useful.
+- `tests/AIQASecOps.IntegrationTests`: `WebApplicationFactory<Program>` tests use the real API, DI registrations, use case, and deterministic analyzer. They cover success/response shape, DI execution, missing and oversized fields, collection limits, criterion limits, null criteria, and malformed JSON.
 
-The test project references Application and Domain only, matching the solution dependency rules.
+The unit test project references Application and Domain only. The integration test project references API and uses ASP.NET Core's in-process test host; it does not mock the analyzer.
 
 ## Running tests
 
@@ -46,12 +47,13 @@ For focused runs:
 ```powershell
 dotnet test tests/AIQASecOps.UnitTests/AIQASecOps.UnitTests.csproj --filter FullyQualifiedName~RequirementAnalyzerTests
 dotnet test tests/AIQASecOps.UnitTests/AIQASecOps.UnitTests.csproj --filter FullyQualifiedName~RequirementTests
+dotnet test tests/AIQASecOps.IntegrationTests/AIQASecOps.IntegrationTests.csproj
 ```
 
 ## Next coverage steps
 
-1. Add tests for each new Application service and its validation result codes.
-2. Add API integration tests for HTTP 200, HTTP 400 field errors, JSON response shape, and cancellation behavior.
+1. Add tests for additional Application use case outcomes and validation codes.
+2. Extend HTTP integration coverage when endpoint contracts or security controls change.
 3. When provider abstractions are introduced, test request mapping and failure handling with NSubstitute; keep provider SDK calls outside unit tests.
 4. Add Infrastructure tests for serialization, persistence mapping, retries, and secret/configuration handling without real credentials.
 5. Keep end-to-end tests separate from unit tests and run external-service scenarios only in explicitly configured test environments.

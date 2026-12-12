@@ -13,32 +13,14 @@ public sealed class RequirementAnalyzer : IRequirementAnalyzer
         ArgumentNullException.ThrowIfNull(requirement);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var issues = new List<RequirementAnalysisIssue>();
-
-        if (string.IsNullOrWhiteSpace(requirement.Title))
-        {
-            issues.Add(new RequirementAnalysisIssue(
-                Code: "requirement.title.required",
-                Field: nameof(Requirement.Title),
-                Message: "Title is required."));
-        }
-
-        if (string.IsNullOrWhiteSpace(requirement.Description))
-        {
-            issues.Add(new RequirementAnalysisIssue(
-                Code: "requirement.description.required",
-                Field: nameof(Requirement.Description),
-                Message: "Description is required."));
-        }
-
         var acceptanceCriteria = (requirement.AcceptanceCriteria ?? [])
             .Select((text, index) => new AcceptanceCriterionAnalysis(index + 1, text))
             .ToArray();
 
         var result = new RequirementAnalysisResult(
             RequirementId: requirement.Id,
-            IsValid: issues.Count == 0,
-            Issues: issues,
+            IsValid: true,
+            Issues: Array.Empty<RequirementAnalysisIssue>(),
             AcceptanceCriteria: acceptanceCriteria);
 
         return Task.FromResult(result);
