@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The platform combines quality engineering, API-based requirement analysis, and planned DevSecOps integrations. The deterministic analyzer remains available. A separate, opt-in AI intelligence path calls OpenAI through Infrastructure; Azure OpenAI remains a future provider.
+The platform combines quality engineering, API-based requirement analysis, and planned DevSecOps integrations. The deterministic analyzer remains available. A separate, opt-in AI intelligence path uses provider implementations in Infrastructure for OpenAI, Azure OpenAI, or local Ollama.
 
 ## Projects and dependency direction
 
@@ -17,13 +17,14 @@ graph TD
     Unit --> Domain
     Integration[AIQASecOps.IntegrationTests] --> Api
     Infrastructure --> OpenAI[OpenAI SDK]
+    Infrastructure --> Azure[Azure.Identity + OpenAI SDK]
     Application --> AiContract[IAiProvider]
     Infrastructure --> AiContract
 ```
 
 - **Domain** (`src/AIQASecOps.Domain`) owns entities and invariants. `Requirement` creates its ID and UTC timestamp, rejects blank required fields/criteria, and exposes acceptance criteria through a read-only collection. It has no project references.
 - **Application** (`src/AIQASecOps.Application`) owns shared request validation, AI DTOs, `IAiProvider`, output validation, and `RequirementIntelligenceService`. It depends on Domain, not on the OpenAI SDK.
-- **Infrastructure** (`src/AIQASecOps.Infrastructure`) implements `IAiProvider` using the official OpenAI .NET SDK Responses API. A transport interface isolates SDK I/O for offline tests. It depends on Application and Domain.
+- **Infrastructure** (`src/AIQASecOps.Infrastructure`) implements `IAiProvider` using the official OpenAI .NET Responses client for OpenAI and Azure OpenAI, plus a fixed loopback Ollama transport. Shared structured analysis logic is provider-independent, and a transport interface isolates network I/O for offline tests. Azure defaults to Entra ID. It depends on Application and Domain.
 - **API** (`src/AIQASecOps.Api`) owns HTTP contracts, both routes, sanitized exception handling, DI composition, and OpenAPI. It does not reference Domain types directly.
 - **UnitTests** (`tests/AIQASecOps.UnitTests`) verifies Domain/Application behavior and mocks the provider/transport boundaries with NSubstitute.
 - **IntegrationTests** (`tests/AIQASecOps.IntegrationTests`) starts the real API in process and exercises routing, model binding, validation, DI and response behavior with its real deterministic analyzer.
@@ -43,3 +44,5 @@ The API exception handler emits sanitized ProblemDetails and a trace ID. AI conf
 ## Security and extension points
 
 Allowed hosts default to localhost loopback values and must be explicitly configured for deployment. Use HTTPS for deployed environments. Before exposing external AI endpoints, add authentication/authorization, rate limiting, abuse controls, and AI usage/cost budgets. Keep provider credentials in environment configuration, a managed secret store, or local user secrets, never tracked files. This foundation is not a production security certification.
+
+Azure provider setup and configuration are documented in [the provider guide](azure-openai-provider.md), [authentication guidance](../security/azure-openai-authentication.md), and the [provider configuration reference](../requirements/ai-provider-configuration.md). The explicitly invoked comparison helper is not registered in the API and does not report token usage or cost.

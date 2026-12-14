@@ -1,6 +1,6 @@
 # AI-QA-SecOps Platform
 
-An early-stage portfolio platform for Quality Engineering, QA automation, DevSecOps, and AI-assisted requirement analysis. The .NET 10 foundation includes a deterministic analyzer and an opt-in AI requirement intelligence endpoint. It supports local Ollama inference for learning without cloud API charges, plus an optional OpenAI Responses API provider. Azure OpenAI is not implemented yet.
+An early-stage portfolio platform for Quality Engineering, QA automation, DevSecOps, and AI-assisted requirement analysis. The .NET 10 foundation includes a deterministic analyzer and an opt-in AI requirement intelligence endpoint. It supports local Ollama inference for learning without cloud API charges, plus optional OpenAI and Azure OpenAI Responses API providers.
 
 ## Technology stack
 
@@ -17,7 +17,7 @@ The solution follows a Clean Architecture dependency direction:
 
 - **Domain** contains the `Requirement` model and domain validation. It has no project dependencies.
 - **Application** contains analysis contracts, shared request validation, deterministic analysis, AI provider abstractions, structured result validation, and the intelligence orchestration service. It references Domain but not the OpenAI SDK.
-- **Infrastructure** contains the OpenAI Responses API adapter, a loopback-only Ollama chat adapter, configuration validation, and an injectable transport seam. It references Application and Domain.
+- **Infrastructure** contains OpenAI, Azure OpenAI, and loopback-only Ollama adapters, shared structured-response handling, configuration validation, and an injectable transport seam. It references Application and Domain.
 - **API** exposes both the deterministic and AI requirement endpoints and wires services through dependency injection. It has no direct Domain reference.
 - **UnitTests** tests Application and the OpenAI adapter with NSubstitute; **IntegrationTests** runs the actual API in process without live AI calls.
 
@@ -110,13 +110,18 @@ Start Ollama, confirm the model with `ollama list`, and then run the API. Submit
 
 Do not commit API keys, passwords, tokens, certificates, or confidential company information. Keep local configuration in environment variables, .NET user secrets, or ignored local settings files. Commit only sanitized examples with placeholder values. The `.gitignore` excludes common local secret/config files and IDE state; review any new configuration file before staging it.
 
-Read [docs/architecture/ai-provider-architecture.md](docs/architecture/ai-provider-architecture.md), [docs/requirements/requirement-intelligence-engine.md](docs/requirements/requirement-intelligence-engine.md), and [docs/security/ai-provider-security.md](docs/security/ai-provider-security.md). The foundation is not a production security certification.
+Read [docs/architecture/ai-provider-architecture.md](docs/architecture/ai-provider-architecture.md), [docs/architecture/azure-openai-provider.md](docs/architecture/azure-openai-provider.md), [docs/security/azure-openai-authentication.md](docs/security/azure-openai-authentication.md), [docs/requirements/ai-provider-configuration.md](docs/requirements/ai-provider-configuration.md), [docs/requirements/requirement-intelligence-engine.md](docs/requirements/requirement-intelligence-engine.md), and [docs/security/ai-provider-security.md](docs/security/ai-provider-security.md). The foundation is not a production security certification.
 
 ## Initial development roadmap
 
 1. **Foundation (current):** solution structure, Requirement domain model, deterministic analyzer, API endpoint, and initial unit tests.
 2. **Quality engineering:** expand analyzer scenarios and add API-level validation and error-response coverage.
-3. **AI integration (current):** provider-independent Application contract with local Ollama structured output and optional OpenAI Responses API; Azure OpenAI remains a subsequent phase.
+3. **AI integration (current):** provider-independent Application contract with Ollama, OpenAI, and Azure OpenAI structured output adapters.
 4. **Persistence:** add storage abstractions and an Infrastructure implementation for requirements and analysis history.
 5. **DevSecOps automation:** add CI workflows for restore, build, tests, formatting, dependency review, and security scanning.
 6. **Operational readiness:** add authentication, observability, deployment configuration, and container support.
+
+### Configure Azure OpenAI
+
+Azure OpenAI is disabled by default. The preferred local authentication mode is Microsoft Entra ID through `DefaultAzureCredential` (for example, `az login` or Visual Studio sign-in). Set the Azure resource endpoint and the **deployment name** from your Azure AI Foundry/Azure OpenAI resource; the deployment name may differ from the underlying model name. See [Azure OpenAI setup](docs/architecture/azure-openai-provider.md) for exact commands and the optional API key setup.
+

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 
 namespace AIQASecOps.IntegrationTests;
@@ -20,7 +21,17 @@ public sealed class RequirementAnalysisEndpointTests
     public void SetUp()
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.UseEnvironment(Environments.Development));
+        {
+            builder.UseEnvironment(Environments.Development);
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["AI:Provider"] = "Ollama",
+                    ["AI:OpenAI:Enabled"] = "false",
+                    ["AI:AzureOpenAI:Enabled"] = "false",
+                    ["AI:Ollama:Enabled"] = "false"
+                }));
+        });
         _client = _factory.CreateClient();
     }
 
@@ -180,3 +191,5 @@ public sealed class RequirementAnalysisEndpointTests
 
     private sealed record AnalyzeResponse(Guid RequirementId, string RequirementTitle, int AcceptanceCriteriaCount, string AnalysisStatus, string AnalysisSummary);
 }
+
+

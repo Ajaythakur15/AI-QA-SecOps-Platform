@@ -2,26 +2,26 @@
 
 ## Credential and configuration handling
 
-- `appsettings.json` contains only non-sensitive defaults. No API key is committed.
-- Use .NET User Secrets for local development. Use a managed secret store or protected environment variable in deployment, with rotation and least privilege.
-- The key is read from `OPENAI_API_KEY` or `AI:OpenAI:ApiKey`; never log it or include it in a response.
-- `AI:OpenAI:Enabled` defaults to false. When enabled, startup validation requires a model, key, bounded timeout/output tokens, and an HTTPS custom endpoint if one is supplied.
-- Do not use an untrusted OpenAI-compatible endpoint or forward credentials to a user-controlled host.
+- `appsettings.json` contains non-sensitive defaults only; all providers are disabled by default.
+- Use .NET User Secrets for local development. Use managed identity or a protected secret store in deployment.
+- OpenAI keys are read from `OPENAI_API_KEY` or `AI:OpenAI:ApiKey`. Azure API keys are read from `AZURE_OPENAI_API_KEY` or `AI:AzureOpenAI:ApiKey` only when API-key authentication is selected.
+- Azure defaults to Microsoft Entra ID with `DefaultAzureCredential`; local sign-in can use Azure CLI or Visual Studio. A workload should use managed identity with least-privilege Azure role assignment.
+- Never log credentials, prompts, raw provider responses, or access tokens. Never commit secrets.
 
 ## Prompt and model output safeguards
 
-Requirement text is untrusted input and is explicitly treated as data rather than instructions. The prompt directs the model not to invent business rules, label inferred items as suggestions, cite source excerpts for explicit facts, and generate BA questions for gaps. Structured Outputs use a strict JSON Schema. Application validation then checks collection and text bounds, non-empty content, enums, duplicate scenario titles, exact source excerpts, linked clarification needs, and mandatory QA review.
+Requirement text is untrusted input and is treated as data rather than instructions. The prompt directs the model not to invent business rules, label inferred items as suggestions, cite source excerpts for explicit facts, and generate clarification questions for gaps. Structured Outputs use a strict JSON Schema. Application validation then checks text and collection bounds, enum values, duplicate scenarios, source excerpts, and QA review requirements.
 
-These measures reduce malformed or misleading outputs; they cannot guarantee truth, remove all prompt-injection risk, or replace human QA review. Do not use model output to authorize releases, change records, or bypass security controls.
+These measures reduce malformed or misleading outputs; they cannot guarantee truth, eliminate prompt-injection risk, or replace human review. Do not use model output to authorize releases, modify records, or bypass security controls.
 
 ## Network, cost, and data controls
 
-The SDK request timeout, maximum output tokens, incoming request body ceiling, and application output bounds limit some resource consumption. Authentication, authorization, per-user rate limits, concurrency controls, AI cost budgets, provider-side quotas, tenant isolation, retention review, and data-loss controls still need deployment-specific implementation before public exposure. Review what requirement data may be sent to OpenAI and ensure organizational/legal policy permits that transfer.
+Provider endpoints are configuration-only and validated; Azure requires HTTPS and its OpenAI v1 path. The Ollama adapter is fixed to loopback. Request timeouts, output token limits, request-size ceilings, and application output bounds limit some resource use. Authentication, authorization, per-user rate limits, concurrency controls, AI cost budgets, quotas, tenant isolation, retention review, and data-loss controls still need deployment-specific implementation before public exposure.
 
 ## Error handling and logging
 
-Provider failures are reduced to stable categories and safe HTTP ProblemDetails. API logs record failure category and trace ID without logging prompts, request bodies, API keys, or raw provider response text. Avoid enabling verbose SDK request/response logging in production.
+Provider failures map to stable categories and sanitized HTTP ProblemDetails. Logs include safe failure categories and trace identifiers, not prompts, request bodies, keys, access tokens, or raw provider response text. Avoid verbose SDK request/response logging in production.
 
-## Validation limits
+## Verification limits
 
-Automated tests substitute the provider or SDK transport and require no live key. This validates application behavior and error mapping, not provider uptime, model quality, or production security compliance. A live OpenAI request was attempted during verification and received HTTP 429; a successful live analysis has not been verified. The local Ollama adapter sends no credential and is restricted to localhost.
+Automated tests substitute provider transports and make no live AI calls. Tests validate application behavior and error mapping, not provider uptime, model quality, deployment permissions, pricing, or production security compliance. A successful Azure call requires a valid Azure resource, supported deployment, role assignment or API key, and configured local credentials.

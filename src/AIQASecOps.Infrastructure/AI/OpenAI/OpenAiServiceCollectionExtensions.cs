@@ -1,4 +1,5 @@
 using AIQASecOps.Application.Interfaces;
+using AIQASecOps.Infrastructure.AI.AzureOpenAI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -12,6 +13,7 @@ public static class OpenAiServiceCollectionExtensions
         IConfiguration configuration)
     {
         services.AddSingleton<IValidateOptions<OpenAiProviderOptions>, OpenAiProviderOptionsValidator>();
+        services.AddSingleton<IValidateOptions<AzureOpenAiOptions>, AzureOpenAiOptionsValidator>();
 
         var provider = configuration["AI:Provider"] ?? "OpenAI";
         if (string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase))
@@ -22,9 +24,13 @@ public static class OpenAiServiceCollectionExtensions
         {
             AddOllamaProvider(services, configuration);
         }
+        else if (string.Equals(provider, "AzureOpenAI", StringComparison.OrdinalIgnoreCase))
+        {
+            AddAzureOpenAiProvider(services, configuration);
+        }
         else
         {
-            throw new InvalidOperationException("AI:Provider must be either OpenAI or Ollama.");
+            throw new InvalidOperationException("AI:Provider must be OpenAI, Ollama, or AzureOpenAI.");
         }
 
         return services;
@@ -80,6 +86,36 @@ public static class OpenAiServiceCollectionExtensions
         }
 
         services.AddSingleton<IOpenAiResponsesTransport, OllamaChatResponsesTransport>();
-        services.AddScoped<IAiProvider, OpenAiProvider>();
+        services.AddScoped<IAiProvider, OllamaProvider>();
+    }
+
+    private static void AddAzureOpenAiProvider(IServiceCollection services, IConfiguration configuration)
+    {
+        const string section = AzureOpenAiOptions.SectionName;
+        var enabled = bool.TryParse(configuration[$"{section}:Enabled"], out var isEnabled) && isEnabled;
+
+        services.AddOptions<AzureOpenAiOptions>()
+            .Configure(options =>
+            {
+                options.Enabled = bool.TryParse(configuration[$"{section}:Enabled"], out var configuredEnabled) && configuredEnabled;
+                options.Endpoint = configuration[$"{section}:Endpoint"];
+                options.DeploymentName = configuration[$"{section}:DeploymentName"];
+                options.AuthenticationMode = configuration[$"{section}:AuthenticationMode"] ?? "EntraId";
+                options.RequestTimeoutSeconds = int.TryParse(configuration[$"{section}:RequestTimeoutSeconds"], out var timeout) ? timeout : 60;
+                options.MaximumOutputTokens = int.TryParse(configuration[$"{section}:MaximumOutputTokens"], out var maximumTokens) ? maximumTokens : 4_000;
+            })
+            .PostConfigure(options =>
+            {
+                options.ApiKey = configuration["AZURE_OPENAI_API_KEY"]
+                    ?? configuration[$"{section}:ApiKey"];
+            });
+
+        if (enabled)
+        {
+            services.AddOptions<AzureOpenAiOptions>().ValidateOnStart();
+        }
+
+        services.AddSingleton<IOpenAiResponsesTransport, AzureOpenAiResponsesTransport>();
+        services.AddScoped<IAiProvider, AzureOpenAiProvider>();
     }
 }
