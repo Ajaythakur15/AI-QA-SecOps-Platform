@@ -1,0 +1,97 @@
+[
+  {
+    "id": "user-login-security",
+    "title": "User Login Security",
+    "description": "Registered users should be able to authenticate with valid credentials. Invalid credentials must be rejected. Passwords must not be exposed in API responses or logs. Repeated unsuccessful login attempts are a security risk.",
+    "acceptanceCriteria": [
+      "Registered users can log in with valid credentials.",
+      "Invalid credentials are rejected without exposing passwords.",
+      "Password values are not included in API responses or logs.",
+      "Repeated unsuccessful login attempts are identified as a security risk."
+    ],
+    "expected": {
+      "functionalCoverage": ["Accept valid registered-user credentials", "Reject invalid credentials", "Do not return or log password values"],
+      "negativeScenarios": ["Incorrect password", "Unknown user", "Empty username or password"],
+      "boundaryScenarios": ["Whitespace-only credentials", "Credential field length boundaries when limits are defined"],
+      "baClarificationQuestions": ["What retry threshold and time window, if any, should trigger a response?", "Should MFA or account recovery be part of this login flow?"],
+      "securityConcerns": ["Credential disclosure", "Account enumeration", "Brute-force attempts", "Sensitive values in logs"],
+      "knownUnspecifiedBusinessRules": ["No failed-attempt threshold", "No lockout duration", "No retry time window", "No MFA requirement"]
+    }
+  },
+  {
+    "id": "password-reset",
+    "title": "Password Reset",
+    "description": "A registered user can request a password reset. The system sends a reset link to the user's registered email address and allows the user to choose a new password.",
+    "acceptanceCriteria": [
+      "A registered user can request a reset link.",
+      "The reset link is sent to the registered email address.",
+      "The user can set a new password using a valid reset link.",
+      "An invalid reset link is rejected."
+    ],
+    "expected": {
+      "functionalCoverage": ["Request reset", "Deliver reset link to registered email", "Set a new password with a valid link", "Reject invalid link"],
+      "negativeScenarios": ["Unknown account request", "Malformed or already-used link", "Password rejected by any configured policy"],
+      "boundaryScenarios": ["Expired-link boundary once expiry is defined", "Minimum and maximum password lengths once limits are defined"],
+      "baClarificationQuestions": ["How long is a reset link valid?", "Can a reset link be used more than once?", "What password policy applies?", "Should responses avoid revealing whether an email is registered?"],
+      "securityConcerns": ["Reset-token theft or replay", "Account enumeration", "Weak password policy", "Email delivery exposure"],
+      "knownUnspecifiedBusinessRules": ["Token expiry", "Token one-time-use behavior", "Password complexity and length", "Reset request rate limits"]
+    }
+  },
+  {
+    "id": "user-registration",
+    "title": "User Registration",
+    "description": "A new user can create an account with an email address and password. The system should verify the email address before treating the account as active.",
+    "acceptanceCriteria": [
+      "A user can submit an email address and password to register.",
+      "The system sends an email verification message.",
+      "The account is not active before email verification.",
+      "An existing email address cannot create a duplicate account."
+    ],
+    "expected": {
+      "functionalCoverage": ["Submit registration details", "Send verification message", "Keep unverified account inactive", "Reject duplicate email"],
+      "negativeScenarios": ["Malformed email", "Missing required registration fields", "Duplicate email", "Failed or invalid email verification"],
+      "boundaryScenarios": ["Email and password length limits once defined", "Verification-link expiry boundary once defined"],
+      "baClarificationQuestions": ["What password policy applies?", "How long is verification valid?", "Can a user request another verification message?", "How should existing-email responses avoid enabling account discovery?"],
+      "securityConcerns": ["Account enumeration", "Verification-token replay", "Credential storage", "Abuse of registration or email sending"],
+      "knownUnspecifiedBusinessRules": ["Password policy", "Verification expiry", "Resend behavior", "Rate limits", "Duplicate-email response wording"]
+    }
+  },
+  {
+    "id": "payment-processing",
+    "title": "Payment Processing",
+    "description": "A customer can submit an order payment through the configured payment service. The order should be marked paid only after a successful payment confirmation. Failed payments must not be treated as successful.",
+    "acceptanceCriteria": [
+      "A customer can submit payment for an order.",
+      "A confirmed successful payment marks the order paid.",
+      "A failed payment does not mark the order paid.",
+      "The customer receives a payment outcome."
+    ],
+    "expected": {
+      "functionalCoverage": ["Submit payment for order", "Handle confirmed success", "Handle failure", "Return payment outcome"],
+      "negativeScenarios": ["Declined payment", "Payment-service error", "Invalid or altered order reference", "Duplicate submission"],
+      "boundaryScenarios": ["Zero or negative amount handling according to policy", "Currency precision boundaries", "Timeout and retry behavior once defined"],
+      "baClarificationQuestions": ["Which currencies and payment methods are supported?", "What is the idempotency behavior for repeated requests?", "How are timeouts and pending confirmations handled?", "What refund and cancellation flows apply?"],
+      "securityConcerns": ["Payment-data exposure", "Request tampering", "Replay or duplicate charge", "Untrusted payment callback"],
+      "knownUnspecifiedBusinessRules": ["Payment provider", "Currency and amount limits", "Idempotency key policy", "Timeout/retry rules", "Refund handling"]
+    }
+  },
+  {
+    "id": "file-upload-validation",
+    "title": "File Upload Validation",
+    "description": "An authenticated user can upload a file for a supported workflow. The system validates uploads and makes accepted files available only to authorized users.",
+    "acceptanceCriteria": [
+      "An authenticated user can submit a file.",
+      "Unsupported files are rejected.",
+      "Accepted files are available to authorized users.",
+      "Rejected files are not exposed to other users."
+    ],
+    "expected": {
+      "functionalCoverage": ["Accept an allowed file", "Reject unsupported file", "Enforce authorization when retrieving accepted files"],
+      "negativeScenarios": ["Unauthenticated upload", "Unsupported extension or content type", "Mismatched file signature", "Unauthorized download"],
+      "boundaryScenarios": ["Maximum file size once defined", "Empty file", "Filename and path length boundaries", "Archive expansion limits if archives are allowed"],
+      "baClarificationQuestions": ["Which extensions and content types are allowed?", "What is the maximum file size?", "Is malware scanning required?", "How long are files retained?"],
+      "securityConcerns": ["Malware and parser attacks", "Path traversal", "Stored cross-site scripting", "Unauthorized access", "Sensitive data retention"],
+      "knownUnspecifiedBusinessRules": ["Allowed types", "Size limits", "Malware scanning", "Storage encryption", "Retention and deletion policy"]
+    }
+  }
+]

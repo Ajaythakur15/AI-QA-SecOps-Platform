@@ -59,3 +59,7 @@ dotnet test tests/AIQASecOps.UnitTests/AIQASecOps.UnitTests.csproj --filter Full
 3. Keep AI tests deterministic and offline; add a separately managed live-provider smoke test only when a real API credential is explicitly available.
 4. Add Infrastructure tests for persistence mapping, retries, and secret/configuration handling without real credentials.
 5. Keep end-to-end tests separate from unit tests and run external-service scenarios only in explicitly configured test environments.
+
+## AI output quality evaluation
+
+The deterministic evaluation tests and local workflow are documented in [ai-output-evaluation-strategy.md](ai-output-evaluation-strategy.md). They include scoring, missing coverage, reviewer classifications, numeric assumption checks, and the five-case human-authored golden dataset. The evaluation endpoint uses no AI provider.

@@ -50,7 +50,7 @@ Run the NUnit suite with:
 dotnet test AIQASecOps.sln --configuration Release
 ```
 
-The initial tests cover analyzer results, acceptance-criteria handling, requirement validation, generated identifiers, and UTC timestamps. See [docs/test-strategy/initial-test-strategy.md](docs/test-strategy/initial-test-strategy.md).
+The test suite covers domain rules, provider contracts, deterministic evaluation, the golden dataset, and HTTP behavior. See [the initial test strategy](docs/test-strategy/initial-test-strategy.md) and [AI output evaluation strategy](docs/test-strategy/ai-output-evaluation-strategy.md).
 
 ## Run the API
 
@@ -85,7 +85,7 @@ Invoke-RestMethod `
     -Body $body
 ```
 
-A valid request returns HTTP 200 with `requirementId`, `requirementTitle`, `acceptanceCriteriaCount`, `analysisStatus`, and `analysisSummary`. Invalid input returns HTTP 400 with field-specific validation messages. The AI endpoint is `POST /api/ai/requirements/analyze`; it returns a structured, advisory analysis and returns sanitized HTTP errors for disabled configuration, provider timeouts, refusal, or provider failure. Limits are 200 title characters, 10,000 description characters, 50 criteria, and 1,000 characters per criterion. Omitted/null criteria are treated as empty. Request bodies are limited to 128 KiB.
+A valid request returns HTTP 200 with `requirementId`, `requirementTitle`, `acceptanceCriteriaCount`, `analysisStatus`, and `analysisSummary`. Invalid input returns HTTP 400 with field-specific validation messages. The AI endpoint is `POST /api/ai/requirements/analyze`; it returns a structured, advisory analysis and returns sanitized HTTP errors for disabled configuration, provider timeouts, refusal, or provider failure. `POST /api/ai/quality/evaluate` deterministically scores a supplied analysis alongside its original requirement; it does not call a provider. Limits are 200 title characters, 10,000 description characters, 50 criteria, and 1,000 characters per criterion. Omitted/null criteria are treated as empty. Request bodies are limited to 128 KiB.
 
 ### Run AI analysis locally with Ollama
 
@@ -124,4 +124,11 @@ Read [docs/architecture/ai-provider-architecture.md](docs/architecture/ai-provid
 ### Configure Azure OpenAI
 
 Azure OpenAI is disabled by default. The preferred local authentication mode is Microsoft Entra ID through `DefaultAzureCredential` (for example, `az login` or Visual Studio sign-in). Set the Azure resource endpoint and the **deployment name** from your Azure AI Foundry/Azure OpenAI resource; the deployment name may differ from the underlying model name. See [Azure OpenAI setup](docs/architecture/azure-openai-provider.md) for exact commands and the optional API key setup.
+
+
+### Evaluate AI output locally
+
+After `POST /api/ai/requirements/analyze` returns a structured result from Ollama, send the original requirement and that result to `POST /api/ai/quality/evaluate`. The evaluator is deterministic and makes no additional model calls. It reports weighted coverage scores, missing sections or criteria, potentially unsupported numeric rules, reviewer findings, and recommendations. The score is a review aid, not proof of correctness or a release gate.
+
+See [AI quality evaluation architecture](docs/architecture/ai-quality-evaluation.md), the [five-case human-authored QA dataset](docs/requirements/golden-qa-dataset.md), and the [Ollama evaluation workflow](docs/test-strategy/ai-output-evaluation-strategy.md).
 

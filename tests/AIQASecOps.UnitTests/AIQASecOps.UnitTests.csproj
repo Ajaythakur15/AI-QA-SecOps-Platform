@@ -27,5 +27,10 @@
     <ProjectReference Include="..\..\src\AIQASecOps.Infrastructure\AIQASecOps.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\docs\requirements\golden-qa-dataset.json" Link="golden-qa-dataset.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
+
+
 
