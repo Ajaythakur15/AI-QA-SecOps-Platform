@@ -106,6 +106,19 @@ dotnet user-secrets set "AI:Ollama:Model" "qwen3:8b" --project $project
 ```
 
 Start Ollama, confirm the model with `ollama list`, and then run the API. Submit to `POST /api/ai/requirements/analyze` in Swagger. The Ollama adapter sends requests only to `http://localhost:11434/api/chat` and sends no API key. It caps context at 8,192 tokens and output at 3,000 tokens. `POST /api/requirements/analyze` remains the deterministic no-model endpoint. Ollama uses local CPU/GPU and memory; inference speed depends on hardware. To switch back to OpenAI later, set `AI:Provider` to `OpenAI` and explicitly enable/configure its provider.
+
+## Playwright UI automation (Phase 4)
+
+The solution includes a standalone NUnit/Playwright project at `automation/AIQASecOps.Playwright`. It tests a loopback-only login fixture clearly labeled as a test fixture; it is not production authentication and does not require the API or a cloud AI provider. The suite uses a fresh browser context per test, accessible locators, deterministic fixture-only credentials, Task 8 traceability metadata, and failure-only diagnostics. Trace snapshots are disabled and fixture credentials are redacted before a trace is retained.
+
+Install Chromium and run the UI suite from the repository root:
+
+```powershell
+pwsh automation/AIQASecOps.Playwright/bin/Release/net10.0/playwright.ps1 install chromium
+dotnet test automation/AIQASecOps.Playwright/AIQASecOps.Playwright.csproj --configuration Release
+```
+
+See [Playwright execution guide](docs/automation/playwright-execution-guide.md), [architecture](docs/automation/playwright-framework-architecture.md), [Page Object Model](docs/automation/playwright-page-object-model.md), and [troubleshooting](docs/automation/playwright-troubleshooting.md). Existing CI pipelines are unchanged.
 ## Configuration and secret handling
 
 Do not commit API keys, passwords, tokens, certificates, or confidential company information. Keep local configuration in environment variables, .NET user secrets, or ignored local settings files. Commit only sanitized examples with placeholder values. The `.gitignore` excludes common local secret/config files and IDE state; review any new configuration file before staging it.
@@ -136,3 +149,4 @@ See [AI quality evaluation architecture](docs/architecture/ai-quality-evaluation
 ### Intelligent test design (Phase 3)
 
 `POST /api/ai/test-design/generate` accepts an original requirement, its structured AI analysis, and the Task 7 evaluation. The selected provider returns a structured test draft; deterministic application logic validates cases, criterion links, coverage gaps, assumptions, and generated automation metadata. NUnit output is a placeholder-only code skeleton and is never compiled or executed. The response includes provider and model metadata. See [the test design architecture](docs/architecture/intelligent-test-design-engine.md), [quality strategy](docs/test-strategy/test-design-quality-strategy.md), and [golden dataset](docs/requirements/golden-test-design-dataset.md).
+

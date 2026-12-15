@@ -1,0 +1,8 @@
+{
+  "browser": "chromium",
+  "headless": true,
+  "timeoutMilliseconds": 10000,
+  "captureScreenshotOnFailure": true,
+  "captureTraceOnFailure": true,
+  "captureTraceOnSuccess": false
+}
