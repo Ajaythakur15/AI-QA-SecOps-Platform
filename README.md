@@ -118,7 +118,7 @@ pwsh automation/AIQASecOps.Playwright/bin/Release/net10.0/playwright.ps1 install
 dotnet test automation/AIQASecOps.Playwright/AIQASecOps.Playwright.csproj --configuration Release
 ```
 
-See [Playwright execution guide](docs/automation/playwright-execution-guide.md), [architecture](docs/automation/playwright-framework-architecture.md), [Page Object Model](docs/automation/playwright-page-object-model.md), and [troubleshooting](docs/automation/playwright-troubleshooting.md). Existing CI pipelines are unchanged.
+See [Playwright execution guide](docs/automation/playwright-execution-guide.md), [architecture](docs/automation/playwright-framework-architecture.md), [Page Object Model](docs/automation/playwright-page-object-model.md), and [troubleshooting](docs/automation/playwright-troubleshooting.md). The existing GitHub Actions workflow installs Chromium before running the full test suite.
 ## Configuration and secret handling
 
 Do not commit API keys, passwords, tokens, certificates, or confidential company information. Keep local configuration in environment variables, .NET user secrets, or ignored local settings files. Commit only sanitized examples with placeholder values. The `.gitignore` excludes common local secret/config files and IDE state; review any new configuration file before staging it.
@@ -149,4 +149,5 @@ See [AI quality evaluation architecture](docs/architecture/ai-quality-evaluation
 ### Intelligent test design (Phase 3)
 
 `POST /api/ai/test-design/generate` accepts an original requirement, its structured AI analysis, and the Task 7 evaluation. The selected provider returns a structured test draft; deterministic application logic validates cases, criterion links, coverage gaps, assumptions, and generated automation metadata. NUnit output is a placeholder-only code skeleton and is never compiled or executed. The response includes provider and model metadata. See [the test design architecture](docs/architecture/intelligent-test-design-engine.md), [quality strategy](docs/test-strategy/test-design-quality-strategy.md), and [golden dataset](docs/requirements/golden-test-design-dataset.md).
+
 
