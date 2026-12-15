@@ -132,3 +132,7 @@ After `POST /api/ai/requirements/analyze` returns a structured result from Ollam
 
 See [AI quality evaluation architecture](docs/architecture/ai-quality-evaluation.md), the [five-case human-authored QA dataset](docs/requirements/golden-qa-dataset.md), and the [Ollama evaluation workflow](docs/test-strategy/ai-output-evaluation-strategy.md).
 
+
+### Intelligent test design (Phase 3)
+
+`POST /api/ai/test-design/generate` accepts an original requirement, its structured AI analysis, and the Task 7 evaluation. The selected provider returns a structured test draft; deterministic application logic validates cases, criterion links, coverage gaps, assumptions, and generated automation metadata. NUnit output is a placeholder-only code skeleton and is never compiled or executed. The response includes provider and model metadata. See [the test design architecture](docs/architecture/intelligent-test-design-engine.md), [quality strategy](docs/test-strategy/test-design-quality-strategy.md), and [golden dataset](docs/requirements/golden-test-design-dataset.md).

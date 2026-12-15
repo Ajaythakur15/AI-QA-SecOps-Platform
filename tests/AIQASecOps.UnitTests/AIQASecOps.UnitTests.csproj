@@ -29,8 +29,10 @@
 
   <ItemGroup>
     <None Include="..\..\docs\requirements\golden-qa-dataset.json" Link="golden-qa-dataset.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\requirements\golden-test-design-dataset.json" Link="golden-test-design-dataset.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
+
 
 
 

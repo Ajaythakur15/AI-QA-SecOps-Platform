@@ -1,4 +1,5 @@
 using AIQASecOps.Api.Endpoints;
+using AIQASecOps.Application.Services.TestDesign;
 using AIQASecOps.Application.Interfaces;
 using AIQASecOps.Application;
 using AIQASecOps.Application.Services;
@@ -18,6 +19,7 @@ builder.Services.AddScoped<IRequirementAnalyzer, RequirementAnalyzer>();
 builder.Services.AddScoped<IRequirementAnalysisUseCase, RequirementAnalysisUseCase>();
 builder.Services.AddScoped<IRequirementIntelligenceService, RequirementIntelligenceService>();
 builder.Services.AddScoped<IAiQualityEvaluationService, AiQualityEvaluationService>();
+builder.Services.AddScoped<ITestDesignService, TestDesignService>();
 builder.Services.AddRequirementIntelligence(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
@@ -41,6 +43,7 @@ if (!app.Environment.IsDevelopment() || app.Urls.Any(address => Uri.TryCreate(ad
 app.MapRequirementEndpoints();
 app.MapRequirementIntelligenceEndpoints();
 app.MapAiQualityEvaluationEndpoints();
+app.MapTestDesignEndpoints();
 
 var summaries = new[]
 {
@@ -69,4 +72,5 @@ record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
 {
     public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
 }
+
 

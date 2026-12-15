@@ -1,0 +1,92 @@
+{
+  "datasetVersion": 1,
+  "requirements": [
+    {
+      "id": "user-login-security",
+      "title": "User Login Security",
+      "description": "Registered users can log in with valid credentials. Invalid credentials must be rejected. Passwords must not be exposed in responses or application logs.",
+      "acceptanceCriteria": [
+        { "id": "AC-001", "text": "Registered users can log in with valid credentials." },
+        { "id": "AC-002", "text": "Invalid passwords are rejected." },
+        { "id": "AC-003", "text": "Empty username and password are rejected." },
+        { "id": "AC-004", "text": "Password values are never returned in API responses." },
+        { "id": "AC-005", "text": "Repeated unsuccessful login attempts are identified as a security risk." }
+      ],
+      "expectedScenarios": {
+        "positive": ["Successful registered-user login"],
+        "negative": ["Invalid password", "Empty username", "Empty password", "Both credentials empty"],
+        "boundary": ["Credential length boundaries after product limits are specified"],
+        "security": ["Password secrecy in API response", "Password secrecy in logs where safely testable", "Repeated failures are observable without assuming a threshold"]
+      },
+      "clarificationQuestions": ["What threshold and time window define repeated unsuccessful attempts?", "What behavior should identify or monitor repeated attempts?"],
+      "knownUnspecifiedRules": ["Lockout threshold and duration", "Retry window", "MFA", "Session timeout", "Credential length limits"],
+      "traceability": [
+        { "scenario": "Successful registered-user login", "acceptanceCriteriaId": "AC-001" },
+        { "scenario": "Invalid password", "acceptanceCriteriaId": "AC-002" },
+        { "scenario": "Empty username", "acceptanceCriteriaId": "AC-003" },
+        { "scenario": "Empty password", "acceptanceCriteriaId": "AC-003" },
+        { "scenario": "Both credentials empty", "acceptanceCriteriaId": "AC-003" },
+        { "scenario": "Password secrecy in API response", "acceptanceCriteriaId": "AC-004" },
+        { "scenario": "Password secrecy in logs where safely testable", "acceptanceCriteriaId": "AC-004" },
+        { "scenario": "Repeated failures are observable", "acceptanceCriteriaId": "AC-005" }
+      ]
+    },
+    {
+      "id": "password-reset", "title": "Password Reset",
+      "description": "A registered user can request a reset link sent to the registered email address and use a valid link to choose a new password.",
+      "acceptanceCriteria": [
+        { "id": "AC-001", "text": "A registered user can request a reset link." },
+        { "id": "AC-002", "text": "The reset link is sent to the registered email address." },
+        { "id": "AC-003", "text": "A valid reset link allows a new password to be set." },
+        { "id": "AC-004", "text": "An invalid reset link is rejected." }
+      ],
+      "expectedScenarios": { "positive": ["Request reset link", "Use valid link to set a password"], "negative": ["Malformed link", "Invalid link"], "boundary": ["Expiry boundary after link lifetime is defined"], "security": ["Token is not exposed in logs", "Unknown-account response does not enumerate users"] },
+      "clarificationQuestions": ["How long is a reset link valid?", "Can it be used once only?", "What password policy applies?", "Should responses conceal whether an account exists?"],
+      "knownUnspecifiedRules": ["Link expiry", "Token replay behavior", "Password policy", "Request rate limits"],
+      "traceability": [ { "scenario": "Request reset link", "acceptanceCriteriaId": "AC-001" }, { "scenario": "Deliver link to registered email", "acceptanceCriteriaId": "AC-002" }, { "scenario": "Use valid link", "acceptanceCriteriaId": "AC-003" }, { "scenario": "Reject invalid link", "acceptanceCriteriaId": "AC-004" } ]
+    },
+    {
+      "id": "user-registration", "title": "User Registration",
+      "description": "A new user can create an account using email and password; email verification is required before activation.",
+      "acceptanceCriteria": [
+        { "id": "AC-001", "text": "A user can submit an email address and password." },
+        { "id": "AC-002", "text": "The system sends an email verification message." },
+        { "id": "AC-003", "text": "The account remains inactive before verification." },
+        { "id": "AC-004", "text": "An existing email cannot create a duplicate account." }
+      ],
+      "expectedScenarios": { "positive": ["Submit valid registration", "Activate after verification"], "negative": ["Malformed email", "Missing registration fields", "Duplicate email"], "boundary": ["Email and password lengths after limits are specified"], "security": ["Prevent account enumeration", "Protect verification token", "Avoid credential logging"] },
+      "clarificationQuestions": ["What password policy applies?", "How long is verification valid?", "Can verification be resent?", "What response should duplicate email produce?"],
+      "knownUnspecifiedRules": ["Password policy", "Verification expiry", "Resend behavior", "Rate limits", "Duplicate-email response wording"],
+      "traceability": [ { "scenario": "Submit registration", "acceptanceCriteriaId": "AC-001" }, { "scenario": "Send verification", "acceptanceCriteriaId": "AC-002" }, { "scenario": "Keep account inactive", "acceptanceCriteriaId": "AC-003" }, { "scenario": "Reject duplicate email", "acceptanceCriteriaId": "AC-004" } ]
+    },
+    {
+      "id": "payment-processing", "title": "Payment Processing",
+      "description": "Payment is submitted through a configured service. An order is marked paid only after successful confirmation; failed payments are not successful.",
+      "acceptanceCriteria": [
+        { "id": "AC-001", "text": "A customer can submit payment for an order." },
+        { "id": "AC-002", "text": "Confirmed successful payment marks the order paid." },
+        { "id": "AC-003", "text": "Failed payment does not mark the order paid." },
+        { "id": "AC-004", "text": "The customer receives a payment outcome." }
+      ],
+      "expectedScenarios": { "positive": ["Submit payment", "Confirm payment and mark order paid", "Return payment outcome"], "negative": ["Declined payment", "Payment-service error", "Altered order reference", "Duplicate submission"], "boundary": ["Amount and currency precision once supported currencies and limits are defined"], "security": ["Protect payment data", "Verify callbacks", "Prevent replay and tampering"] },
+      "clarificationQuestions": ["Which currencies and methods are supported?", "What idempotency behavior applies?", "How are pending confirmations handled?", "What refund and cancellation flows apply?"],
+      "knownUnspecifiedRules": ["Provider", "Currency and amount limits", "Idempotency policy", "Timeout/retry", "Refund handling"],
+      "traceability": [ { "scenario": "Submit payment", "acceptanceCriteriaId": "AC-001" }, { "scenario": "Mark paid only after confirmation", "acceptanceCriteriaId": "AC-002" }, { "scenario": "Keep failed payment unpaid", "acceptanceCriteriaId": "AC-003" }, { "scenario": "Return outcome", "acceptanceCriteriaId": "AC-004" } ]
+    },
+    {
+      "id": "file-upload-validation", "title": "File Upload Validation",
+      "description": "An authenticated user uploads a supported file. Accepted files are accessible only to authorized users.",
+      "acceptanceCriteria": [
+        { "id": "AC-001", "text": "An authenticated user can submit a file." },
+        { "id": "AC-002", "text": "Unsupported files are rejected." },
+        { "id": "AC-003", "text": "Accepted files are available to authorized users." },
+        { "id": "AC-004", "text": "Rejected files are not exposed to other users." }
+      ],
+      "expectedScenarios": { "positive": ["Accept supported file", "Authorized user retrieves accepted file"], "negative": ["Unauthenticated upload", "Unsupported type", "Mismatched file signature", "Unauthorized retrieval"], "boundary": ["Maximum size after limit is defined", "Empty file", "Filename/path length after rules are defined"], "security": ["Prevent path traversal", "Limit malware/parser risk", "Prevent access to rejected files"] },
+      "clarificationQuestions": ["Which extensions and content types are allowed?", "What is the maximum size?", "Is malware scanning required?", "What are retention and deletion rules?"],
+      "knownUnspecifiedRules": ["Allowed types", "Size limit", "Scanning", "Storage encryption", "Retention"],
+      "traceability": [ { "scenario": "Submit file as authenticated user", "acceptanceCriteriaId": "AC-001" }, { "scenario": "Reject unsupported file", "acceptanceCriteriaId": "AC-002" }, { "scenario": "Authorized retrieval", "acceptanceCriteriaId": "AC-003" }, { "scenario": "Rejected file inaccessible to other users", "acceptanceCriteriaId": "AC-004" } ]
+    }
+  ]
+}
+
