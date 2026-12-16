@@ -27,7 +27,19 @@ public sealed class ApiRequestBuilder(HttpMethod method, string url)
     internal HttpRequestMessage Build(Uri baseAddress, Authentication.IRequestAuthentication? defaultAuthentication = null)
     {
         var target = AppendQuery(url);
-        var uri = Uri.TryCreate(target, UriKind.Absolute, out var absolute) ? absolute : new Uri(baseAddress, target);
+        Uri uri;
+        if (Uri.TryCreate(target, UriKind.Absolute, out var absolute) && !absolute.IsFile)
+        {
+            if (absolute.Scheme is not ("http" or "https"))
+                throw new InvalidOperationException("API request URLs must use HTTP or HTTPS.");
+            uri = absolute;
+        }
+        else
+        {
+            uri = new Uri(baseAddress, target);
+        }
+        if (uri.Scheme is not ("http" or "https"))
+            throw new InvalidOperationException("API request URLs must use HTTP or HTTPS.");
         var request = new HttpRequestMessage(method, uri);
         if (_body is not null)
         {
@@ -51,4 +63,5 @@ internal static class ApiJson
 {
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 }
+
 
