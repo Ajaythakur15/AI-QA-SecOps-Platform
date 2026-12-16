@@ -101,6 +101,18 @@ public sealed class OpenAiProviderTests
         Assert.CatchAsync<OperationCanceledException>(async () => await provider.AnalyzeRequirementAsync(Request(), source.Token));
     }
 
+    [Test]
+    public void AnalyzeRequirementAsync_WhenProviderIsDisabled_FailsClosedOnUse()
+    {
+        var provider = new OpenAiProvider(
+            Substitute.For<IOpenAiResponsesTransport>(),
+            Options.Create(new OpenAiProviderOptions { Enabled = false }));
+
+        var exception = Assert.ThrowsAsync<AiProviderException>(async () =>
+            await provider.AnalyzeRequirementAsync(Request(), CancellationToken.None));
+
+        Assert.That(exception!.FailureKind, Is.EqualTo(AiProviderFailureKind.Configuration));
+    }
     private static OpenAiProvider CreateProvider(IOpenAiResponsesTransport transport) => new(
         transport,
         Options.Create(new OpenAiProviderOptions

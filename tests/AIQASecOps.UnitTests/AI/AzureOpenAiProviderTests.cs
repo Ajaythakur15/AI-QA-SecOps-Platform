@@ -53,10 +53,14 @@ public sealed class AzureOpenAiProviderTests
     }
 
     [Test]
-    public void Constructor_WhenAzureConfigurationIsInvalid_FailsClosed()
+    public void AnalyzeRequirementAsync_WhenAzureConfigurationIsInvalid_FailsClosed()
     {
-        var exception = Assert.Throws<AiProviderException>(() =>
-            new AzureOpenAiProvider(Substitute.For<IOpenAiResponsesTransport>(), Options.Create(new AzureOpenAiOptions { Enabled = true })));
+        var provider = new AzureOpenAiProvider(
+            Substitute.For<IOpenAiResponsesTransport>(),
+            Options.Create(new AzureOpenAiOptions { Enabled = true }));
+
+        var exception = Assert.ThrowsAsync<AiProviderException>(async () =>
+            await provider.AnalyzeRequirementAsync(Request(), CancellationToken.None));
 
         Assert.That(exception!.FailureKind, Is.EqualTo(AiProviderFailureKind.Configuration));
     }

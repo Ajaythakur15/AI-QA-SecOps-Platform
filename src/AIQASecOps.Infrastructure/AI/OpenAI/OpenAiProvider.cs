@@ -16,22 +16,31 @@ public sealed class OpenAiProvider : IAiProvider
     public OpenAiProvider(IOpenAiResponsesTransport transport, IOptions<OpenAiProviderOptions> options)
     {
         _options = options.Value;
+        _analyzer = new StructuredRequirementAnalyzer(transport);
+        _testDesignGenerator = new StructuredTestDesignGenerator(transport);
+    }
+
+    public Task<TestDesignDraft> GenerateTestDesignAsync(TestDesignProviderRequest request, CancellationToken cancellationToken)
+    {
+        EnsureConfigured();
+        return _testDesignGenerator.GenerateAsync(request, _options.Model!, _options.MaximumOutputTokens, cancellationToken);
+    }
+
+    public Task<RequirementIntelligenceResult> AnalyzeRequirementAsync(
+        RequirementIntelligenceRequest request,
+        CancellationToken cancellationToken)
+    {
+        EnsureConfigured();
+        return _analyzer.AnalyzeAsync(request, _options.Model!, _options.MaximumOutputTokens, cancellationToken);
+    }
+
+    private void EnsureConfigured()
+    {
         var validation = new OpenAiProviderOptionsValidator().Validate(null, _options);
         if (!_options.Enabled || validation.Failed)
         {
             throw new AiProviderException(AiProviderFailureKind.Configuration);
         }
-
-        _analyzer = new StructuredRequirementAnalyzer(transport);
-        _testDesignGenerator = new StructuredTestDesignGenerator(transport);
     }
-
-    public Task<TestDesignDraft> GenerateTestDesignAsync(TestDesignProviderRequest request, CancellationToken cancellationToken) =>
-        _testDesignGenerator.GenerateAsync(request, _options.Model!, _options.MaximumOutputTokens, cancellationToken);
-
-    public Task<RequirementIntelligenceResult> AnalyzeRequirementAsync(
-        RequirementIntelligenceRequest request,
-        CancellationToken cancellationToken) =>
-        _analyzer.AnalyzeAsync(request, _options.Model!, _options.MaximumOutputTokens, cancellationToken);
 }
 

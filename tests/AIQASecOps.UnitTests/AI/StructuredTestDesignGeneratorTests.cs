@@ -28,6 +28,18 @@ public sealed class StructuredTestDesignGeneratorTests
         await transport.Received(1).CreateStructuredResponseAsync(Arg.Any<string>(), Arg.Any<string>(), "qwen3.5:4b", "intelligent_test_design", Arg.Any<BinaryData>(), 3000, Arg.Any<CancellationToken>());
     }
     [Test]
+    public async Task OllamaProvider_WhenProviderIsDisabled_FailsClosedOnUse()
+    {
+        var transport = Substitute.For<IOpenAiResponsesTransport>();
+        var provider = new OllamaProvider(transport, Options.Create(new OpenAiProviderOptions { Enabled = false }));
+
+        var exception = Assert.ThrowsAsync<AiProviderException>(async () =>
+            await provider.GenerateTestDesignAsync(Request(), CancellationToken.None));
+
+        Assert.That(exception!.FailureKind, Is.EqualTo(AiProviderFailureKind.Configuration));
+        await transport.DidNotReceiveWithAnyArgs().CreateStructuredResponseAsync(default!, default!, default!, default!, default!, default, default);
+    }
+    [Test]
     public async Task GenerateAsync_UsesStrictStructuredSchemaAndParsesDraft()
     {
         const string json = """{"requirementSummary":"Login test design","testCases":[{"title":"Valid login","type":"Positive","priority":"High","acceptanceCriteriaIds":["AC-001"],"preconditions":["A test account exists."],"steps":[{"stepNumber":1,"action":"Submit valid credentials.","expectedResult":"Login succeeds."}],"assumptionsOrClarifications":[],"automationCandidate":false,"automationType":"ManualOnly","automationReason":"","requiredDependencies":[],"missingTechnicalInformation":[]}],"baClarificationQuestions":["What is the retry policy?"],"unsupportedAssumptions":[]}""";
