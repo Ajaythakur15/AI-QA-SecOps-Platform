@@ -1,0 +1,15 @@
+parameters:
+  - name: configuration
+    type: string
+    default: Release
+
+steps:
+  - task: Bash@3
+    displayName: Restore and build the solution
+    inputs:
+      targetType: inline
+      script: |
+        set -euo pipefail
+        mkdir -p artifacts/logs
+        dotnet restore AIQASecOps.sln 2>&1 | tee artifacts/logs/restore.log
+        dotnet build AIQASecOps.sln --configuration ${{ parameters.configuration }} --no-restore 2>&1 | tee artifacts/logs/build.log

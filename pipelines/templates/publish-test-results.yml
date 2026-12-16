@@ -1,0 +1,20 @@
+parameters:
+  - name: resultsFolder
+    type: string
+  - name: title
+    type: string
+
+steps:
+  - task: PublishTestResults@2
+    displayName: Publish ${{ parameters.title }} TRX results
+    condition: and(succeededOrFailed(), eq(variables['testsStarted'], 'true'))
+    inputs:
+      testResultsFormat: VSTest
+      searchFolder: $(System.DefaultWorkingDirectory)/test-results/${{ parameters.resultsFolder }}
+      testResultsFiles: '**/*.trx'
+      mergeTestResults: false
+      failTaskOnFailedTests: true
+      failTaskOnFailureToPublishResults: true
+      failTaskOnMissingResultsFile: true
+      publishRunAttachments: true
+      testRunTitle: '${{ parameters.title }} (.NET $(dotnetSdkVersion), $(buildConfiguration))'

@@ -1,0 +1,14 @@
+parameters:
+  - name: artifactName
+    type: string
+  - name: targetPath
+    type: string
+
+steps:
+  - task: PublishPipelineArtifact@1
+    displayName: Publish ${{ parameters.artifactName }} artifact
+    condition: and(succeededOrFailed(), eq(variables['testsStarted'], 'true'))
+    inputs:
+      targetPath: $(System.DefaultWorkingDirectory)/artifacts/pipeline-artifacts/${{ parameters.targetPath }}
+      artifact: ${{ parameters.artifactName }}
+      publishLocation: pipeline

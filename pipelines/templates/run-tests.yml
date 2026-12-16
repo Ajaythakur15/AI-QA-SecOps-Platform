@@ -1,0 +1,33 @@
+parameters:
+  - name: apiPort
+    type: string
+    default: '5233'
+
+steps:
+  - task: Bash@3
+    displayName: Mark CI test execution started
+    inputs:
+      targetType: inline
+      script: echo '##vso[task.setvariable variable=testsStarted]true'
+
+  - task: Bash@3
+    displayName: Run unit, integration, API, and Playwright suites
+    inputs:
+      targetType: filePath
+      filePath: scripts/ci/run-all-tests.sh
+    env:
+      AIQA_CI_API_PORT: ${{ parameters.apiPort }}
+
+  - task: Bash@3
+    displayName: Summarize and gate test outcomes
+    condition: and(succeededOrFailed(), eq(variables['testsStarted'], 'true'))
+    inputs:
+      targetType: inline
+      script: python3 scripts/ci/summarize-test-results.py
+
+  - task: Bash@3
+    displayName: Prepare category-specific CI artifacts
+    condition: and(succeededOrFailed(), eq(variables['testsStarted'], 'true'))
+    inputs:
+      targetType: filePath
+      filePath: scripts/ci/prepare-test-artifacts.sh

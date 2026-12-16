@@ -129,6 +129,26 @@ dotnet test automation/AIQASecOps.ApiTests/AIQASecOps.ApiTests.csproj --configur
 ```
 
 The normal suite uses deterministic requirement and quality-evaluation APIs and does not call AI providers. The Ollama generation smoke test is explicitly opt-in. JSON and NUnit XML summaries are written under `test-results/api-tests/`. See the [framework guide](docs/automation/api-automation-framework-architecture.md), [execution guide](docs/automation/api-automation-execution-guide.md), [test case design](docs/automation/api-test-case-design.md), [security guide](docs/automation/api-security-testing-guide.md), and [traceability guide](docs/automation/api-test-traceability.md). GitHub Actions starts the API with AI providers disabled before running the full test suite.
+## CI pipelines (Phase 6)
+
+[![.NET CI](https://github.com/Ajaythakur15/AI-QA-SecOps-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Ajaythakur15/AI-QA-SecOps-Platform/actions/workflows/ci.yml)
+
+GitHub Actions validates pull requests and pushes targeting `main`, and supports manual dispatch. The pipeline selects .NET SDK 10.0.404, builds Release, and runs unit, integration, API, and headless Chromium Playwright tests. CI starts its own loopback API process with every AI provider disabled; it does not use developer services or paid AI calls. Skipped test cases are reported separately.
+
+Azure DevOps has an equivalent Microsoft-hosted pipeline in `pipelines/azure-pipelines.yml`, with small reusable templates under `pipelines/templates/`. It requires the organization to create a pipeline from this YAML; Azure Repos PR validation additionally requires a branch policy.
+
+Test result files are written under `test-results/`. GitHub uploads category-specific TRX, NUnit XML, API JSON, Playwright failure screenshots/traces, and logs as 14-day artifacts. Azure publishes TRX to the Tests tab and artifacts according to the project's retention policy. CI workflows use read-only repository permissions and contain no deployment credentials.
+
+Run the local Windows equivalent from PowerShell at the repository root:
+
+```powershell
+$env:AIQA_CI_API_PORT = '5234' # choose an unused port
+pwsh scripts/ci/run-local-ci.ps1
+```
+
+The script validates SDK `10.0.404`, restores and builds Release, installs Chromium, runs every test category, summarizes pass/fail/skip separately, and prepares category-specific artifacts under `artifacts/pipeline-artifacts/`.
+
+See [GitHub Actions CI](docs/devops/github-actions-ci-guide.md), [Azure DevOps CI](docs/devops/azure-devops-ci-guide.md), [quality gates](docs/devops/ci-quality-gates.md), [test results and artifacts](docs/devops/test-results-and-artifacts.md), and [local verification](docs/devops/local-ci-verification.md).
 ## Configuration and secret handling
 
 Do not commit API keys, passwords, tokens, certificates, or confidential company information. Keep local configuration in environment variables, .NET user secrets, or ignored local settings files. Commit only sanitized examples with placeholder values. The `.gitignore` excludes common local secret/config files and IDE state; review any new configuration file before staging it.
@@ -159,6 +179,3 @@ See [AI quality evaluation architecture](docs/architecture/ai-quality-evaluation
 ### Intelligent test design (Phase 3)
 
 `POST /api/ai/test-design/generate` accepts an original requirement, its structured AI analysis, and the Task 7 evaluation. The selected provider returns a structured test draft; deterministic application logic validates cases, criterion links, coverage gaps, assumptions, and generated automation metadata. NUnit output is a placeholder-only code skeleton and is never compiled or executed. The response includes provider and model metadata. See [the test design architecture](docs/architecture/intelligent-test-design-engine.md), [quality strategy](docs/test-strategy/test-design-quality-strategy.md), and [golden dataset](docs/requirements/golden-test-design-dataset.md).
-
-
-

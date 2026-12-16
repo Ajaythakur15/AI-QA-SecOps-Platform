@@ -1,0 +1,22 @@
+parameters:
+  - name: sdkVersion
+    type: string
+
+steps:
+  - task: UseDotNet@2
+    displayName: Install .NET SDK ${{ parameters.sdkVersion }}
+    inputs:
+      packageType: sdk
+      version: ${{ parameters.sdkVersion }}
+      includePreviewVersions: false
+
+  - task: Bash@3
+    displayName: Verify selected .NET SDK
+    inputs:
+      targetType: inline
+      script: |
+        set -euo pipefail
+        actual="$(dotnet --version)"
+        expected="${{ parameters.sdkVersion }}"
+        echo "Selected .NET SDK: $actual"
+        test "$actual" = "$expected"

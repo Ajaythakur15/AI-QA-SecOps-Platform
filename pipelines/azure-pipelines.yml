@@ -1,0 +1,120 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - .github/workflows/*
+      - pipelines/*
+      - pipelines/templates/*
+      - scripts/ci/*
+      - src/*
+      - tests/*
+      - automation/*
+      - global.json
+      - AIQASecOps.sln
+      - README.md
+      - docs/devops/*
+
+pr:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - .github/workflows/*
+      - pipelines/*
+      - pipelines/templates/*
+      - scripts/ci/*
+      - src/*
+      - tests/*
+      - automation/*
+      - global.json
+      - AIQASecOps.sln
+      - README.md
+      - docs/devops/*
+
+variables:
+  vmImage: ubuntu-24.04
+  dotnetSdkVersion: 10.0.404
+  buildConfiguration: Release
+  apiPort: '5233'
+
+pool:
+  vmImage: $(vmImage)
+
+timeoutInMinutes: 40
+
+steps:
+  - checkout: self
+    clean: true
+    persistCredentials: false
+
+  - task: Bash@3
+    displayName: Prepare artifact directories
+    inputs:
+      targetType: inline
+      script: mkdir -p artifacts/logs test-results
+
+  - template: templates/install-dotnet.yml
+    parameters:
+      sdkVersion: $(dotnetSdkVersion)
+
+  - template: templates/build.yml
+    parameters:
+      configuration: $(buildConfiguration)
+
+  - task: Bash@3
+    displayName: Install headless Chromium and Linux dependencies
+    inputs:
+      targetType: inline
+      script: pwsh automation/AIQASecOps.Playwright/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+  - template: templates/run-tests.yml
+    parameters:
+      apiPort: $(apiPort)
+
+  - template: templates/publish-test-results.yml
+    parameters:
+      resultsFolder: unit-tests
+      title: Unit tests
+
+  - template: templates/publish-test-results.yml
+    parameters:
+      resultsFolder: integration-tests
+      title: Integration tests
+
+  - template: templates/publish-test-results.yml
+    parameters:
+      resultsFolder: api-tests
+      title: API automation tests
+
+  - template: templates/publish-test-results.yml
+    parameters:
+      resultsFolder: playwright
+      title: Playwright UI tests
+
+  - template: templates/publish-artifact.yml
+    parameters:
+      artifactName: unit-test-results
+      targetPath: unit-tests
+
+  - template: templates/publish-artifact.yml
+    parameters:
+      artifactName: integration-test-results
+      targetPath: integration-tests
+
+  - template: templates/publish-artifact.yml
+    parameters:
+      artifactName: api-automation-results
+      targetPath: api-automation
+
+  - template: templates/publish-artifact.yml
+    parameters:
+      artifactName: playwright-ui-results
+      targetPath: playwright-ui
+
+  - template: templates/publish-artifact.yml
+    parameters:
+      artifactName: ci-diagnostics
+      targetPath: ci-diagnostics

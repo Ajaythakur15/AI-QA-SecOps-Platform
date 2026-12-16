@@ -1,0 +1,138 @@
+name: .NET CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - 'pipelines/**'
+      - 'scripts/ci/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'automation/**'
+      - 'global.json'
+      - 'AIQASecOps.sln'
+      - 'README.md'
+      - 'docs/devops/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - 'pipelines/**'
+      - 'scripts/ci/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'automation/**'
+      - 'global.json'
+      - 'AIQASecOps.sln'
+      - 'README.md'
+      - 'docs/devops/**'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dotnet-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test (.NET 10)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the SDK selected by global.json
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Verify required SDK
+        run: |
+          actual="$(dotnet --version)"
+          echo "Selected .NET SDK: $actual"
+          test "$actual" = "10.0.404"
+
+      - name: Prepare diagnostic directories
+        run: mkdir -p artifacts/logs test-results
+
+      - name: Restore solution
+        run: dotnet restore AIQASecOps.sln 2>&1 | tee artifacts/logs/restore.log
+
+      - name: Build Release
+        run: dotnet build AIQASecOps.sln --configuration Release --no-restore 2>&1 | tee artifacts/logs/build.log
+
+      - name: Install headless Chromium and Linux dependencies
+        run: pwsh automation/AIQASecOps.Playwright/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Run unit, integration, API, and Playwright tests
+        id: run-tests
+        run: bash scripts/ci/run-all-tests.sh 2>&1 | tee artifacts/logs/test-run.log
+
+      - name: Summarize test results and enforce result gates
+        if: ${{ always() && steps.run-tests.outcome != 'skipped' }}
+        run: python3 scripts/ci/summarize-test-results.py
+
+      - name: Upload unit test results
+        if: ${{ always() && steps.run-tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-test-results
+          path: test-results/unit-tests/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload integration test results
+        if: ${{ always() && steps.run-tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-test-results
+          path: test-results/integration-tests/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload API automation results
+        if: ${{ always() && steps.run-tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-automation-results
+          path: |
+            test-results/api-tests/**
+            artifacts/logs/api-host.log
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Playwright results and diagnostics
+        if: ${{ always() && steps.run-tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-ui-results
+          path: test-results/playwright/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build and test logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-logs
+          path: artifacts/logs/**
+          if-no-files-found: warn
+          retention-days: 14
+
+
+
+
