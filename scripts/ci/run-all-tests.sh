@@ -31,5 +31,5 @@ else
   status=1
 fi
 
-run_project playwright tests/AIQASecOps.Playwright/AIQASecOps.Playwright.csproj playwright-tests.trx
+run_project playwright automation/AIQASecOps.Playwright/AIQASecOps.Playwright.csproj playwright-tests.trx
 exit "$status"
