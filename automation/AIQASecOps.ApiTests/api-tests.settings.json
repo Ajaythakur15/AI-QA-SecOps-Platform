@@ -1,0 +1,8 @@
+{
+  "baseUrl": "http://localhost:5233",
+  "environmentName": "Development",
+  "requestTimeoutSeconds": 30,
+  "responseTimeThresholdMilliseconds": 10000,
+  "authenticationMode": "Anonymous",
+  "apiKeyHeaderName": "X-API-Key"
+}

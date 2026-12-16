@@ -18,7 +18,7 @@ jobs:
   build-and-test:
     name: Build and test (.NET 10)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -41,7 +41,27 @@ jobs:
       - name: Install Chromium for Playwright
         run: pwsh automation/AIQASecOps.Playwright/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
 
-      - name: Run unit, integration, and UI tests
-        run: dotnet test AIQASecOps.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
-
-
+      - name: Run unit, integration, UI, and API tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ASPNETCORE_ENVIRONMENT=Development
+          export AI__Provider=Ollama
+          export AI__OpenAI__Enabled=false
+          export AI__AzureOpenAI__Enabled=false
+          export AI__Ollama__Enabled=false
+          dotnet src/AIQASecOps.Api/bin/Release/net10.0/AIQASecOps.Api.dll --urls http://127.0.0.1:5233 > "$RUNNER_TEMP/aiqa-api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5233/openapi/v1.json >/dev/null; then
+              export AIQA_API_BASE_URL=http://127.0.0.1:5233
+              export AIQA_API_EXPECT_AI_DISABLED=true
+              dotnet test AIQASecOps.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/aiqa-api.log"
+          echo "The local API did not become ready for HTTP automation tests." >&2
+          exit 1

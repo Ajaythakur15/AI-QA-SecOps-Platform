@@ -119,6 +119,16 @@ dotnet test automation/AIQASecOps.Playwright/AIQASecOps.Playwright.csproj --conf
 ```
 
 See [Playwright execution guide](docs/automation/playwright-execution-guide.md), [architecture](docs/automation/playwright-framework-architecture.md), [Page Object Model](docs/automation/playwright-page-object-model.md), and [troubleshooting](docs/automation/playwright-troubleshooting.md). The existing GitHub Actions workflow installs Chromium before running the full test suite.
+
+## API automation framework (Phase 5)
+
+`automation/AIQASecOps.ApiTests` is an independent NUnit project that sends real HTTP requests to the API at `http://localhost:5233`. Start the API in one terminal with `dotnet run --project src/AIQASecOps.Api/AIQASecOps.Api.csproj --launch-profile http`, then run in another:
+
+```powershell
+dotnet test automation/AIQASecOps.ApiTests/AIQASecOps.ApiTests.csproj --configuration Release --logger "trx;LogFileName=api-tests.trx"
+```
+
+The normal suite uses deterministic requirement and quality-evaluation APIs and does not call AI providers. The Ollama generation smoke test is explicitly opt-in. JSON and NUnit XML summaries are written under `test-results/api-tests/`. See the [framework guide](docs/automation/api-automation-framework-architecture.md), [execution guide](docs/automation/api-automation-execution-guide.md), [test case design](docs/automation/api-test-case-design.md), [security guide](docs/automation/api-security-testing-guide.md), and [traceability guide](docs/automation/api-test-traceability.md). GitHub Actions starts the API with AI providers disabled before running the full test suite.
 ## Configuration and secret handling
 
 Do not commit API keys, passwords, tokens, certificates, or confidential company information. Keep local configuration in environment variables, .NET user secrets, or ignored local settings files. Commit only sanitized examples with placeholder values. The `.gitignore` excludes common local secret/config files and IDE state; review any new configuration file before staging it.
@@ -149,5 +159,6 @@ See [AI quality evaluation architecture](docs/architecture/ai-quality-evaluation
 ### Intelligent test design (Phase 3)
 
 `POST /api/ai/test-design/generate` accepts an original requirement, its structured AI analysis, and the Task 7 evaluation. The selected provider returns a structured test draft; deterministic application logic validates cases, criterion links, coverage gaps, assumptions, and generated automation metadata. NUnit output is a placeholder-only code skeleton and is never compiled or executed. The response includes provider and model metadata. See [the test design architecture](docs/architecture/intelligent-test-design-engine.md), [quality strategy](docs/test-strategy/test-design-quality-strategy.md), and [golden dataset](docs/requirements/golden-test-design-dataset.md).
+
 
 
